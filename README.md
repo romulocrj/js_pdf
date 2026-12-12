@@ -25,72 +25,18 @@ at build time rather than by convention.
 Read the full history: [I ported dart_pdf to pure JavaScript](https://daily.dev/posts/i-ported-dart-pdf-to-pure-javascript--ypugbs6sa).
 
 
-
 ## Status
-
-The base port is complete through phase 5.7. Compatibility work from phases
-6.1–6.8, 6.10 and 6.12 was released in 0.2.0. Version 1.0.0 adds directional
-layout (6.9), PDF/A-2 and PDF/A-3 output (6.11) and the phase-7 fixes from the
-2026-11-10 upstream audit.
 
 The library includes the PDF object model, standard Type1 fonts, embedded
 TrueType and OpenType CFF1 fonts, declarative layout and pagination, SVG,
 raster images, tables, charts, barcodes, annotations, forms, reusable form
 XObjects, page labels, metadata/XMP and PDF/A-2/3 (levels B and U) with
-PDF/A-3 attachments. All eight retained upstream examples
-generate end to end; the base port was also exercised under bare ClearScript
-V8. Version 1.0.0 passes 756 tests and generates 39 phase examples under
-Node.js.
+PDF/A-3 attachments. All eight retained upstream examples generate PDFs
+in Node.js and in bare V8 under ClearScript.
 
-Version 0.1.6 was the first release candidate and the first version published
-to npm. From **1.0.0** the public API — everything exported by the package entry
-point, `@romulocrj/js_pdf` — follows [semantic versioning](https://semver.org/):
-breaking changes wait for 2.0.0. Modules reached by deep paths into `dist/` or
-`src/` are internal and may change in any release.
-
-### New in 1.0.0
-
-- Directional layout: `EdgeInsetsDirectional`, `AlignmentDirectional`,
-  `PositionedDirectional`, right-to-left Flex, Wrap, Stack, GridView and Table,
-  directional page margins and `MultiPage.crossAxisAlignment`.
-- About sixty fixes found by comparing the port with open upstream pull
-  requests, plus several port regressions — among them wrapped right-to-left
-  paragraphs emitted in reverse line order. See the
-  [CHANGELOG](CHANGELOG.md#100---2026-11-10).
-- PDF/A-2 and PDF/A-3 (levels B and U) through `Document({ pdfa })`, with an
-  output intent, matching XMP, a trailer `/ID`, PDF/A-3 attachments such as
-  Factur-X, and early errors for fonts or colours PDF/A forbids. The output
-  has structural tests; the PDF/A-3B example passed veraPDF 1.30.4 during PR #15
-  review. Production output still needs validation.
-- Color alpha is now painted, including gradient stops, with a
-  `colorAlpha: false` opt-out.
-- The minified bundle is **450,154 bytes**, 0.17% smaller than 0.2.0: three
-  literal tables are packed into strings, which pays for the fixes, the
-  directional layout and PDF/A. Compressed, it is 6.2% larger (gzip).
-
-### New in 0.2.0
-
-- Images: DPI-aware resizing, caching and JPEG quality-90 re-encoding, with
-  orientation and CMYK decoding fixes.
-- Charts and pages: full-circle pie fixes, page clipping and additional paper
-  formats.
-- Text and output: configurable CJK line breaking and hyphenation, synchronous
-  output destinations and lazy JPEG serialization.
-- Performance: reduced layout allocations and an ASCII single-word fast path.
-- Colors: named palettes, gray and CMYK device spaces, and HSV/HSL/RYB
-  conversions.
-- Fonts: optional simple TrueType/WinAnsi encoding and full-program OpenType
-  CFF1 embedding for name-keyed and CID-keyed fonts. Unicode TrueType
-  subsetting remains the default.
-- PDF objects: text-note annotations, annotation border styles and reusable
-  `PdfFormXObject` resources, including nested forms and field appearances.
-- API conveniences: `DefaultTextStyle.merge`, `PdfPageFormat`,
-  `ChartValue`/`LineChartValue`, `PdfDict.merge` and `PdfArray.uniq`.
-
-The 0.2.0 minified bundle is **450,928 bytes**, compared with **405,510
-bytes** in 0.1.6 (+11.20%). Example fonts remain external assets. See the
-[bundle measurements](https://github.com/romulocrj/js_pdf/blob/main/docs/BUNDLE-SIZE.md)
-for compressed sizes, methodology and tradeoffs.
+The public API exported by `@romulocrj/js_pdf` follows
+[semantic versioning](https://semver.org/). Modules reached by deep paths
+into `dist/` or `src/` are internal and may change in any release.
 
 - [CHANGELOG.md](CHANGELOG.md) — what changed in each version
 - [docs/PORTING-STATUS.md](docs/PORTING-STATUS.md) — what has been ported so far, file by file
@@ -101,7 +47,7 @@ for compressed sizes, methodology and tradeoffs.
 ## Install
 
 ```sh
-npm install @romulocrj/js_pdf
+npm install @romulocrj/js_pdf@1.0.1
 ```
 
 The package is ESM-only and has no runtime dependencies. Type declarations ship
@@ -134,11 +80,11 @@ Pinning the version is recommended — the unpinned URL follows whatever the
 latest published release is:
 
 ```js
-import * as pw from 'https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.0/dist/js_pdf.min.mjs';
+import * as pw from 'https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.1/dist/js_pdf.min.mjs';
 ```
 
 unpkg serves the same file at
-`https://unpkg.com/@romulocrj/js_pdf@1.0.0/dist/js_pdf.min.mjs`.
+`https://unpkg.com/@romulocrj/js_pdf@1.0.1/dist/js_pdf.min.mjs`.
 
 ## Use
 
@@ -165,7 +111,7 @@ Browser, via importmap (cdn or vendoring) — no build step on the consumer side
 
 ```html
 <script type="importmap">
-  { "imports": { "@romulocrj/js_pdf": "https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.0/dist/js_pdf.min.mjs" } }
+  { "imports": { "@romulocrj/js_pdf": "https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.1/dist/js_pdf.min.mjs" } }
 </script>
 <script type="module">
   import * as pw from '@romulocrj/js_pdf';
@@ -365,8 +311,7 @@ and `MultiPage.crossAxisAlignment`
 ([generator](examples/directional-layout-phase-6.9.mjs)). See
 [directional layout usage](AI_USAGE.md#directional-layout).
 
-Version **1.0.0** adds one proof per phase-7 domain after phase 6.12, each
-shared by the browser gallery and `npm run phase-examples`:
+The browser gallery and `npm run phase-examples` share the phase-7 examples:
 [strings, names and navigation](examples/serialization-phase-7.1.mjs) (7.1),
 [font tables and coverage](examples/fonts-phase-7.2.mjs) (7.2),
 [bidi lines and break rules](examples/text-bidi-phase-7.3.mjs) (7.3, with a
