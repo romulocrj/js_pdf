@@ -11,6 +11,12 @@ Version numbers below 1.0.0 do not guarantee a stable public API.
 
 ## [1.0.1] - 2026-12-12
 
+### Security
+
+- Updated the Terser build dependency to 5.51.4 for
+  [GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44),
+  which affects source map generation.
+
 ### Fixed
 
 - Compact text and choice fields fit the initial text within the field height
