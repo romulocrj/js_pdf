@@ -1,3 +1,4 @@
+import type { PdfMatrix } from '../matrix.ts';
 import type { PdfBorderOptions } from './border.ts';
 import type { PdfFormXObject } from './formxobject.ts';
 import { PdfDict } from '../format/dict.ts';
@@ -71,6 +72,7 @@ export interface PdfResolvedFormAppearances {
     readonly rollover?: PdfXObject;
 }
 export interface PdfFormFieldAnnotation {
+    readonly appearanceMatrix?: PdfMatrix;
     readonly border?: PdfBorderOptions | null;
     readonly kind: 'form';
     readonly fieldType: PdfFormFieldType;

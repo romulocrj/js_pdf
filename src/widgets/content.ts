@@ -157,7 +157,7 @@ export class Header extends StatelessWidget {
         title: this.title,
         level: this.level,
         pageNumber: context.pageNumber,
-        y: context.pageFormat.height - box.y,
+        y: context.canvas.transformWidgetPoint(box.x, box.y).y,
         color: this.outlineColor,
         style: this.outlineStyle
       });

@@ -362,7 +362,7 @@ export class PdfCanvas {
     });
   }
 
-  addFormField(field: Omit<PdfFormFieldAnnotation, 'rect'>, x: number, top: number, width: number, height: number): void {
+  addFormField(field: Omit<PdfFormFieldAnnotation, 'rect' | 'appearanceMatrix'>, x: number, top: number, width: number, height: number): void {
     if (width <= 0 || height <= 0) return;
     const points = [
       this.transformWidgetPoint(x, top),
@@ -376,8 +376,10 @@ export class PdfCanvas {
     const maxX = Math.max(...xs);
     const minY = Math.min(...ys);
     const maxY = Math.max(...ys);
+    const [a, b, c, d] = this.currentTransform;
     this.pageAnnotations.push({
       ...field,
+      appearanceMatrix: a === 1 && b === 0 && c === 0 && d === 1 ? undefined : [a, b, c, d, 0, 0],
       rect: { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
     });
   }

@@ -135,5 +135,37 @@ export function generateAnnotationsPhase53() {
     })
   }));
 
+  const stroke = [{ x: 8, y: 16 }, { x: 140, y: 16 }];
+  document.addPage(new Pdf.Page({
+    margin: 42,
+    build: () => new Pdf.Column({
+      crossAxisAlignment: 'start',
+      children: [
+        new Pdf.Header({ level: 0, text: 'Navigation and annotation checks' }),
+        new Pdf.Header({ level: 3, text: 'External link' }),
+        new Pdf.UrlLink({
+          destination: 'https://pt.wikipedia.org/wiki/São_Paulo',
+          child: new Pdf.Text('Open the São Paulo article', { style: new Pdf.TextStyle({ color: blue }) })
+        }),
+        new Pdf.Transform({ translate: { x: 0, y: 24 },
+          child: new Pdf.Header({ level: 3, text: 'Stroke selection' })
+        }),
+        new Pdf.SizedBox({ height: 30 }),
+        new Pdf.Text('Select each horizontal stroke. Both headings appear as sibling bookmarks.'),
+        new Pdf.SizedBox({ width: 160, height: 34, child: new Pdf.InkAnnotation({
+          points: [stroke], color: green, border: { width: 8 }
+        }) }),
+        new Pdf.SizedBox({ width: 160, height: 34, child: new Pdf.PolyLineAnnotation({
+          points: stroke, color: blue, border: { width: 8 }
+        }) }),
+        new Pdf.Text('The reference field and its text turn together.'),
+        new Pdf.SizedBox({ height: 16 }),
+        new Pdf.Transform({ rotateBox: Math.PI / 2, child: new Pdf.TextField({
+          name: 'rotated-reference', value: 'ABC-123', width: 100, height: 24
+        }) })
+      ]
+    })
+  }));
+
   return document.save();
 }

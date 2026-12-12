@@ -23,7 +23,7 @@ import type { PdfBorderOptions } from '../pdf/obj/border.ts';
 import { normalizeColor, normalizePaintColor } from '../pdf/color.ts';
 import type { ColorInput, PaintColor } from '../pdf/color.ts';
 import type { PdfGeometricAnnotationKind } from '../pdf/obj/annotation.ts';
-import type { PdfPoint } from '../pdf/rect.ts';
+import { PdfRect, type PdfPoint } from '../pdf/rect.ts';
 import type { PdfOutlineStyle } from '../pdf/obj/outline.ts';
 import { BoxConstraints } from './geometry.ts';
 import { Circle, InkList, Polygon, Rectangle } from './shape.ts';
@@ -281,6 +281,20 @@ export interface PointAnnotationOptions extends GeometricAnnotationOptions {
   readonly points: readonly PdfPoint[];
 }
 
+// The selection rectangle encloses the stroke on both sides of its path.
+function strokeBounds(paths: readonly (readonly PdfPoint[])[], width: number): AnnotationRect {
+  let left = Infinity, bottom = Infinity, right = -Infinity, top = -Infinity;
+  for (const path of paths) {
+    for (const point of path) {
+      left = Math.min(left, point.x);
+      bottom = Math.min(bottom, point.y);
+      right = Math.max(right, point.x);
+      top = Math.max(top, point.y);
+    }
+  }
+  return PdfRect.inflate(PdfRect.fromLTRB(left, bottom, right, top), width / 2);
+}
+
 export class AnnotationPolygon extends GeometricAnnotationBuilder {
   readonly points: readonly PdfPoint[];
 
@@ -294,20 +308,11 @@ export class AnnotationPolygon extends GeometricAnnotationBuilder {
     const points = this.points.map(point =>
       context.canvas.transformWidgetPoint(rect.x + point.x, rect.y + point.y)
     );
-    const xs = points.map(point => point.x);
-    const ys = points.map(point => point.y);
-    const minimumX = Math.min(...xs);
-    const minimumY = Math.min(...ys);
     context.canvas.addAnnotation({
       kind: 'geometric',
       shape: this.shape,
       ...this.base(context, rect),
-      rect: {
-        x: minimumX,
-        y: minimumY,
-        width: Math.max(...xs) - minimumX,
-        height: Math.max(...ys) - minimumY
-      },
+      rect: strokeBounds([points], this.borderWidth),
       points
     });
   }
@@ -322,7 +327,7 @@ export class AnnotationInk extends GeometricAnnotationBuilder {
 
   constructor({ points, ...options }: InkAnnotationBuilderOptions) {
     super('ink', options);
-    if (points.flat().length === 0) throw new RangeError('An ink annotation needs at least one point');
+    if (!points.some(line => line.length > 0)) throw new RangeError('An ink annotation needs at least one point');
     this.points = points;
   }
 
@@ -330,21 +335,11 @@ export class AnnotationInk extends GeometricAnnotationBuilder {
     const inkList = this.points.map(line => line.map(point =>
       context.canvas.transformWidgetPoint(rect.x + point.x, rect.y + point.y)
     ));
-    const allPoints = inkList.flat();
-    const xs = allPoints.map(point => point.x);
-    const ys = allPoints.map(point => point.y);
-    const minimumX = Math.min(...xs);
-    const minimumY = Math.min(...ys);
     context.canvas.addAnnotation({
       kind: 'geometric',
       shape: this.shape,
       ...this.base(context, rect),
-      rect: {
-        x: minimumX,
-        y: minimumY,
-        width: Math.max(...xs) - minimumX,
-        height: Math.max(...ys) - minimumY
-      },
+      rect: strokeBounds(inkList, this.borderWidth),
       inkList
     });
   }
