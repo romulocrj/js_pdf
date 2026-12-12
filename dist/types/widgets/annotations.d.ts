@@ -2,7 +2,7 @@ import { PdfBorder } from '../pdf/obj/border.ts';
 import type { PdfBorderOptions } from '../pdf/obj/border.ts';
 import type { ColorInput, PaintColor } from '../pdf/color.ts';
 import type { PdfGeometricAnnotationKind } from '../pdf/obj/annotation.ts';
-import type { PdfPoint } from '../pdf/rect.ts';
+import { type PdfPoint } from '../pdf/rect.ts';
 import type { PdfOutlineStyle } from '../pdf/obj/outline.ts';
 import { Widget } from './widget.ts';
 import type { AnyLayoutBox, AnyWidget, Constraints, LayoutBox, PositionedBox, RenderContext } from './widget.ts';

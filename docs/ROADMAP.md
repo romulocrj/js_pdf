@@ -281,7 +281,7 @@ The regenerated Factur-X example passed veraPDF 1.30.4 under profile 3b.
 [directional layout example](../examples/directional-layout-phase-6.9.mjs)
 shows an explicit LTR table on an RTL page.
 
-**Form-field follow-up (on the review branch).** Password fields open empty.
+**Form-field follow-up (merged in PR #17).** Password fields open empty.
 Shared widgets must agree on password protection. Explicitly empty text and
 choice values survive serialization. Text alignment and wrapping follow the
 field settings, and editors can replace marked text in text and combo boxes.
@@ -290,9 +290,17 @@ field settings, and editors can replace marked text in text and combo boxes.
 [forms example](../examples/forms-phase-5.6.mjs) includes an editable password
 field and a right-aligned reference.
 
+**Navigation and annotations (on the review branch).** URI actions preserve Unicode
+destinations using UTF-8 percent escapes. Bookmarks follow transformed headings
+and preserve sibling relationships across skipped levels. Point annotations include
+stroke width in their selection bounds. Form appearances follow the widget transform.
+
+**Example gate:** [annotations and links](../examples/annotations-phase-5.3.mjs)
+exercises all five cases alongside the eight upstream examples.
+
 ## Next step
 
-> Review the form-field fixes on top of merged PR #16. After merge,
+> Review the navigation and annotation fixes on top of merged PR #17. After merge,
 > continue the planned external PDF/A validation beyond the Factur-X example
 > and revisit GSUB-only Arabic fonts.
 

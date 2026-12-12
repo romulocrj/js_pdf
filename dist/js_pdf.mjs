@@ -3320,8 +3320,10 @@ class PdfCanvas {
     const maxX = Math.max(...xs);
     const minY = Math.min(...ys);
     const maxY = Math.max(...ys);
+    const [a, b, c, d] = this.currentTransform;
     this.pageAnnotations.push({
       ...field,
+      appearanceMatrix: a === 1 && b === 0 && c === 0 && d === 1 ? undefined : [ a, b, c, d, 0, 0 ],
       rect: {
         x: minX,
         y: minY,
@@ -5529,6 +5531,73 @@ class PdfFormXObject {
   }
 }
 
+const PdfPoint = Object.freeze({
+  zero: Object.freeze({
+    x: 0,
+    y: 0
+  }),
+  translate(point, dx, dy) {
+    return {
+      x: point.x + dx,
+      y: point.y + dy
+    };
+  }
+});
+
+const PdfRect = Object.freeze({
+  zero: Object.freeze({
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0
+  }),
+  fromLTRB(left, bottom, right, top) {
+    return {
+      x: left,
+      y: bottom,
+      width: right - left,
+      height: top - bottom
+    };
+  },
+  left(rect) {
+    return rect.x;
+  },
+  bottom(rect) {
+    return rect.y;
+  },
+  right(rect) {
+    return rect.x + rect.width;
+  },
+  top(rect) {
+    return rect.y + rect.height;
+  },
+  horizontalCenter(rect) {
+    return rect.x + rect.width / 2;
+  },
+  verticalCenter(rect) {
+    return rect.y + rect.height / 2;
+  },
+  inflate(rect, delta) {
+    return {
+      x: rect.x - delta,
+      y: rect.y - delta,
+      width: rect.width + delta * 2,
+      height: rect.height + delta * 2
+    };
+  },
+  deflate(rect, delta) {
+    return PdfRect.inflate(rect, -delta);
+  },
+  scale(rect, factor) {
+    return {
+      x: rect.x * factor,
+      y: rect.y * factor,
+      width: rect.width * factor,
+      height: rect.height * factor
+    };
+  }
+});
+
 class Vector extends Widget {
   constructor({width, height, draw}) {
     super();
@@ -5884,6 +5953,19 @@ class AnnotationCircle extends GeometricAnnotationBuilder {
   }
 }
 
+function strokeBounds(paths, width) {
+  let left = Infinity, bottom = Infinity, right = -Infinity, top = -Infinity;
+  for (const path of paths) {
+    for (const point of path) {
+      left = Math.min(left, point.x);
+      bottom = Math.min(bottom, point.y);
+      right = Math.max(right, point.x);
+      top = Math.max(top, point.y);
+    }
+  }
+  return PdfRect.inflate(PdfRect.fromLTRB(left, bottom, right, top), width / 2);
+}
+
 class AnnotationPolygon extends GeometricAnnotationBuilder {
   constructor({points, ...options}, shape = "polygon") {
     super(shape, options);
@@ -5892,20 +5974,11 @@ class AnnotationPolygon extends GeometricAnnotationBuilder {
   }
   build(context, rect) {
     const points = this.points.map(point => context.canvas.transformWidgetPoint(rect.x + point.x, rect.y + point.y));
-    const xs = points.map(point => point.x);
-    const ys = points.map(point => point.y);
-    const minimumX = Math.min(...xs);
-    const minimumY = Math.min(...ys);
     context.canvas.addAnnotation({
       kind: "geometric",
       shape: this.shape,
       ...this.base(context, rect),
-      rect: {
-        x: minimumX,
-        y: minimumY,
-        width: Math.max(...xs) - minimumX,
-        height: Math.max(...ys) - minimumY
-      },
+      rect: strokeBounds([ points ], this.borderWidth),
       points
     });
   }
@@ -5914,26 +5987,16 @@ class AnnotationPolygon extends GeometricAnnotationBuilder {
 class AnnotationInk extends GeometricAnnotationBuilder {
   constructor({points, ...options}) {
     super("ink", options);
-    if (points.flat().length === 0) throw new RangeError("An ink annotation needs at least one point");
+    if (!points.some(line => line.length > 0)) throw new RangeError("An ink annotation needs at least one point");
     this.points = points;
   }
   build(context, rect) {
     const inkList = this.points.map(line => line.map(point => context.canvas.transformWidgetPoint(rect.x + point.x, rect.y + point.y)));
-    const allPoints = inkList.flat();
-    const xs = allPoints.map(point => point.x);
-    const ys = allPoints.map(point => point.y);
-    const minimumX = Math.min(...xs);
-    const minimumY = Math.min(...ys);
     context.canvas.addAnnotation({
       kind: "geometric",
       shape: this.shape,
       ...this.base(context, rect),
-      rect: {
-        x: minimumX,
-        y: minimumY,
-        width: Math.max(...xs) - minimumX,
-        height: Math.max(...ys) - minimumY
-      },
+      rect: strokeBounds(inkList, this.borderWidth),
       inkList
     });
   }
@@ -13010,73 +13073,6 @@ class ClipOval extends ClipWidget {
   }
 }
 
-const PdfPoint = Object.freeze({
-  zero: Object.freeze({
-    x: 0,
-    y: 0
-  }),
-  translate(point, dx, dy) {
-    return {
-      x: point.x + dx,
-      y: point.y + dy
-    };
-  }
-});
-
-const PdfRect = Object.freeze({
-  zero: Object.freeze({
-    x: 0,
-    y: 0,
-    width: 0,
-    height: 0
-  }),
-  fromLTRB(left, bottom, right, top) {
-    return {
-      x: left,
-      y: bottom,
-      width: right - left,
-      height: top - bottom
-    };
-  },
-  left(rect) {
-    return rect.x;
-  },
-  bottom(rect) {
-    return rect.y;
-  },
-  right(rect) {
-    return rect.x + rect.width;
-  },
-  top(rect) {
-    return rect.y + rect.height;
-  },
-  horizontalCenter(rect) {
-    return rect.x + rect.width / 2;
-  },
-  verticalCenter(rect) {
-    return rect.y + rect.height / 2;
-  },
-  inflate(rect, delta) {
-    return {
-      x: rect.x - delta,
-      y: rect.y - delta,
-      width: rect.width + delta * 2,
-      height: rect.height + delta * 2
-    };
-  },
-  deflate(rect, delta) {
-    return PdfRect.inflate(rect, -delta);
-  },
-  scale(rect, factor) {
-    return {
-      x: rect.x * factor,
-      y: rect.y * factor,
-      width: rect.width * factor,
-      height: rect.height * factor
-    };
-  }
-});
-
 const svgColors = Object.freeze({
   indigo: "#4b0082",
   gold: "#ffd700",
@@ -17386,7 +17382,7 @@ class Header extends StatelessWidget {
         title: this.title,
         level: this.level,
         pageNumber: context.pageNumber,
-        y: context.pageFormat.height - box.y,
+        y: context.canvas.transformWidgetPoint(box.x, box.y).y,
         color: this.outlineColor,
         style: this.outlineStyle
       });
@@ -18786,6 +18782,15 @@ class PdfOutline extends PdfObject {
   }
 }
 
+function uriString(value) {
+  const encoded = value.replace(/%(?![0-9A-Fa-f]{2})|[^A-Za-z0-9%:/?#[\]@!$&'()*+,;=._~-]+/gu, part => {
+    let escaped = "";
+    for (const byte of utf8Encode(part)) escaped += "%" + byte.toString(16).toUpperCase().padStart(2, "0");
+    return escaped;
+  });
+  return new PdfString(encoded);
+}
+
 class PdfAnnotation extends PdfObject {
   constructor(document, page, annotation, defaultAppearanceName = null, appearances = null) {
     super(document, new PdfDict([ [ "/Type", new PdfName("/Annot") ] ]));
@@ -18825,7 +18830,7 @@ class PdfAnnotation extends PdfObject {
     this.params.set("/P", this.page.ref());
     this.params.set("/Border", PdfArray.fromNum([ 0, 0, 0 ]));
     this.params.set("/F", new PdfNum(4));
-    this.params.set("/A", new PdfDict([ [ "/S", new PdfName(kind === "url" ? "/URI" : "/GoTo") ], [ kind === "url" ? "/URI" : "/D", new PdfString(destination) ] ]));
+    this.params.set("/A", new PdfDict([ [ "/S", new PdfName(kind === "url" ? "/URI" : "/GoTo") ], [ kind === "url" ? "/URI" : "/D", kind === "url" ? uriString(destination) : new PdfString(destination) ] ]));
   }
   prepareGeometric(annotation) {
     const subtypes = {
@@ -18900,6 +18905,14 @@ class PdfAnnotation extends PdfObject {
       fieldParams.set("/DA", new PdfString(`${this.defaultAppearanceName} ${formatNumber(field.fontSize ?? 12)} Tf ${colorOperator(field.textColor ?? [ 0, 0, 0 ])}`));
     }
     const appearance = new PdfDict;
+    if (field.appearanceMatrix !== undefined) {
+      const [a, b, c, d] = field.appearanceMatrix;
+      const angle = Math.atan2(b, a);
+      const turn = Math.round(angle / (Math.PI / 2));
+      if (turn !== 0 && Math.abs(angle - turn * Math.PI / 2) < 1e-10 && Math.abs(a * c + b * d) <= 1e-10 * Math.hypot(a, b) * Math.hypot(c, d) && a * d > b * c) {
+        appearance.set("/R", new PdfNum((turn * 90 + 360) % 360));
+      }
+    }
     if (field.borderColor !== null && field.borderColor !== undefined) {
       appearance.set("/BC", PdfArray.fromColor(field.borderColor));
     }
@@ -19242,10 +19255,16 @@ class PdfDocument {
     }
     return object;
   }
-  formAppearanceObject(appearance) {
+  formAppearanceObject(appearance, matrix) {
     const object = new PdfXObject(this, "/Form", encodeLatin1(appearance.content));
     object.params.set("/FormType", new PdfNum(1));
     object.params.set("/BBox", PdfArray.fromNum([ 0, 0, appearance.width, appearance.height ]));
+    if (matrix !== undefined) {
+      const [a, b, c, d] = matrix;
+      const x = -Math.min(0, a * appearance.width) - Math.min(0, c * appearance.height);
+      const y = -Math.min(0, b * appearance.width) - Math.min(0, d * appearance.height);
+      object.params.set("/Matrix", PdfArray.fromNum([ a, b, c, d, x, y ]));
+    }
     const resources = new PdfDict;
     if (appearance.fonts.size > 0) {
       const fonts = new Map;
@@ -19275,14 +19294,14 @@ class PdfDocument {
     if (!resources.isEmpty) object.params.set("/Resources", resources);
     return object;
   }
-  resolveFormAppearances(appearances) {
+  resolveFormAppearances(appearances, matrix) {
     if (appearances === undefined) return null;
-    const normalStates = appearances.normalStates === undefined ? undefined : new Map([ ...appearances.normalStates ].map(([name, appearance]) => [ name, this.formAppearanceObject(appearance) ]));
+    const normalStates = appearances.normalStates === undefined ? undefined : new Map([ ...appearances.normalStates ].map(([name, appearance]) => [ name, this.formAppearanceObject(appearance, matrix) ]));
     return {
-      normal: appearances.normal === undefined ? undefined : this.formAppearanceObject(appearances.normal),
+      normal: appearances.normal === undefined ? undefined : this.formAppearanceObject(appearances.normal, matrix),
       normalStates,
-      down: appearances.down === undefined ? undefined : this.formAppearanceObject(appearances.down),
-      rollover: appearances.rollover === undefined ? undefined : this.formAppearanceObject(appearances.rollover)
+      down: appearances.down === undefined ? undefined : this.formAppearanceObject(appearances.down, matrix),
+      rollover: appearances.rollover === undefined ? undefined : this.formAppearanceObject(appearances.rollover, matrix)
     };
   }
   checkPasswordFields(annotations) {
@@ -19346,7 +19365,7 @@ class PdfDocument {
       let appearances = this.resolveFormAppearances(pdfa && source !== undefined ? {
         normal: source.normal,
         normalStates: source.normalStates
-      } : source);
+      } : source, annotation.kind === "form" ? annotation.appearanceMatrix : undefined);
       if (pdfa && annotation.kind !== "url" && annotation.kind !== "destination" && appearances?.normal === undefined && appearances?.normalStates === undefined) {
         appearances = {
           normal: this.emptyAppearance()
@@ -19402,7 +19421,10 @@ class PdfDocument {
     }
     if (outlines.length > 0) {
       const root = new PdfOutline(this);
-      const levels = [ root ];
+      const ancestors = [ {
+        level: -1,
+        outline: root
+      } ];
       for (const entry of outlines) {
         const page = this.pageList.pages[entry.page - 1];
         if (page === undefined) continue;
@@ -19415,11 +19437,14 @@ class PdfDocument {
           color: entry.color ?? null,
           style: entry.style ?? "normal"
         });
-        const parentIndex = Math.min(entry.level, levels.length - 1);
-        const parent = levels[parentIndex] ?? root;
-        parent.add(node);
-        levels.length = parentIndex + 1;
-        levels.push(node);
+        while (ancestors.length > 1 && ancestors[ancestors.length - 1].level >= entry.level) {
+          ancestors.pop();
+        }
+        ancestors[ancestors.length - 1].outline.add(node);
+        ancestors.push({
+          level: entry.level,
+          outline: node
+        });
       }
       this.catalog.outline = root;
     }

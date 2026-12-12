@@ -202,7 +202,10 @@ licensed Dart `qr` implementation is neither ported nor distributed.
 - **`image.ts` / `image_provider.ts`** — decoded and encoded raster providers,
   fitting, alignment, DPI selection and clipped painting.
 - **`content.ts` / `annotations.ts` / `forms.ts`** — headings, table of content,
-  links, named destinations and interactive AcroForm controls.
+  links, named destinations and interactive AcroForm controls. Headings register
+  their destination in page coordinates after the paint transform. Each field
+  appearance carries the linear part of that transform as its PDF form matrix.
+  The annotation rectangle supplies its position on the page.
 - **`chart/` / `barcode.ts`** — data visualizations and rendering-neutral
   barcode operations carried through immutable layout data.
 - **`placeholders.ts` / `icon.ts` / `progress.ts`** — retained upstream utility

@@ -33,6 +33,7 @@
  * it from the content, since it has no random source.
  */
 
+import type { PdfMatrix } from './matrix.ts';
 import { PdfDataType } from './format/base.ts';
 import type { PdfObjectBase, PdfSettings } from './format/object_base.ts';
 import { DEFAULT_PDF_SETTINGS } from './format/object_base.ts';
@@ -324,10 +325,18 @@ export class PdfDocument {
     return object;
   }
 
-  private formAppearanceObject(appearance: PdfFormAppearance): PdfXObject {
+  private formAppearanceObject(appearance: PdfFormAppearance, matrix?: PdfMatrix): PdfXObject {
     const object = new PdfXObject(this, '/Form', encodeLatin1(appearance.content));
     object.params.set('/FormType', new PdfNum(1));
     object.params.set('/BBox', PdfArray.fromNum([0, 0, appearance.width, appearance.height]));
+    if (matrix !== undefined) {
+      // /Rect positions the widget. Move the transformed appearance's lower
+      // bounds to its local origin so its orientation survives fitting.
+      const [a, b, c, d] = matrix;
+      const x = -Math.min(0, a * appearance.width) - Math.min(0, c * appearance.height);
+      const y = -Math.min(0, b * appearance.width) - Math.min(0, d * appearance.height);
+      object.params.set('/Matrix', PdfArray.fromNum([a, b, c, d, x, y]));
+    }
     const resources = new PdfDict();
     if (appearance.fonts.size > 0) {
       const fonts = new Map<string, PdfObject<PdfDict>>();
@@ -359,26 +368,26 @@ export class PdfDocument {
   }
 
   private resolveFormAppearances(
-    appearances: PdfFormAppearances | undefined
+    appearances: PdfFormAppearances | undefined, matrix?: PdfMatrix
   ): PdfResolvedFormAppearances | null {
     if (appearances === undefined) return null;
     const normalStates = appearances.normalStates === undefined
       ? undefined
       : new Map([...appearances.normalStates].map(([name, appearance]) => [
         name,
-        this.formAppearanceObject(appearance)
+        this.formAppearanceObject(appearance, matrix)
       ]));
     return {
       normal: appearances.normal === undefined
         ? undefined
-        : this.formAppearanceObject(appearances.normal),
+        : this.formAppearanceObject(appearances.normal, matrix),
       normalStates,
       down: appearances.down === undefined
         ? undefined
-        : this.formAppearanceObject(appearances.down),
+        : this.formAppearanceObject(appearances.down, matrix),
       rollover: appearances.rollover === undefined
         ? undefined
-        : this.formAppearanceObject(appearances.rollover)
+        : this.formAppearanceObject(appearances.rollover, matrix)
     };
   }
 
@@ -475,7 +484,7 @@ export class PdfDocument {
       // annotation but a link (ISO 19005-2 6.3.3).
       let appearances = this.resolveFormAppearances(pdfa && source !== undefined
         ? { normal: source.normal, normalStates: source.normalStates }
-        : source);
+        : source, annotation.kind === 'form' ? annotation.appearanceMatrix : undefined);
       if (pdfa && annotation.kind !== 'url' && annotation.kind !== 'destination'
         && appearances?.normal === undefined && appearances?.normalStates === undefined) {
         appearances = { normal: this.emptyAppearance() };
@@ -549,7 +558,7 @@ export class PdfDocument {
 
     if (outlines.length > 0) {
       const root = new PdfOutline(this);
-      const levels: PdfOutline[] = [root];
+      const ancestors = [{ level: -1, outline: root }];
 
       for (const entry of outlines) {
         const page = this.pageList.pages[entry.page - 1];
@@ -564,11 +573,11 @@ export class PdfDocument {
           color: entry.color ?? null,
           style: entry.style ?? 'normal'
         });
-        const parentIndex = Math.min(entry.level, levels.length - 1);
-        const parent = levels[parentIndex] ?? root;
-        parent.add(node);
-        levels.length = parentIndex + 1;
-        levels.push(node);
+        while (ancestors.length > 1 && ancestors[ancestors.length - 1]!.level >= entry.level) {
+          ancestors.pop();
+        }
+        ancestors[ancestors.length - 1]!.outline.add(node);
+        ancestors.push({ level: entry.level, outline: node });
       }
       this.catalog.outline = root;
     }

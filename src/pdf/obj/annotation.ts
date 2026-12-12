@@ -24,6 +24,8 @@
  * dictionary, since `/FT /Btn` requires one.
  */
 
+import { utf8Encode } from '../../base/utf8.ts';
+import type { PdfMatrix } from '../matrix.ts';
 import { PdfBorder } from './border.ts';
 import type { PdfBorderOptions } from './border.ts';
 import type { PdfFormXObject } from './formxobject.ts';
@@ -42,6 +44,16 @@ import type { PdfRect } from '../rect.ts';
 import { PdfObject } from './object.ts';
 import type { PdfObjectRegistry } from './object.ts';
 import type { PdfPage } from './page.ts';
+
+// URI actions contain ASCII bytes. Preserve URI syntax and existing percent escapes.
+function uriString(value: string): PdfString {
+  const encoded = value.replace(/%(?![0-9A-Fa-f]{2})|[^A-Za-z0-9%:/?#[\]@!$&'()*+,;=._~-]+/gu, part => {
+    let escaped = '';
+    for (const byte of utf8Encode(part)) escaped += '%' + byte.toString(16).toUpperCase().padStart(2, '0');
+    return escaped;
+  });
+  return new PdfString(encoded);
+}
 
 export interface PdfUrlLinkAnnotation {
   readonly border?: PdfBorderOptions | null;
@@ -108,6 +120,7 @@ export interface PdfResolvedFormAppearances {
 }
 
 export interface PdfFormFieldAnnotation {
+  readonly appearanceMatrix?: PdfMatrix;
   readonly border?: PdfBorderOptions | null;
   readonly kind: 'form';
   readonly fieldType: PdfFormFieldType;
@@ -200,7 +213,7 @@ export class PdfAnnotation extends PdfObject<PdfDict> {
     this.params.set('/F', new PdfNum(4));
     this.params.set('/A', new PdfDict([
       ['/S', new PdfName(kind === 'url' ? '/URI' : '/GoTo')],
-      [kind === 'url' ? '/URI' : '/D', new PdfString(destination)]
+      [kind === 'url' ? '/URI' : '/D', kind === 'url' ? uriString(destination) : new PdfString(destination)]
     ]));
   }
 
@@ -302,6 +315,17 @@ export class PdfAnnotation extends PdfObject<PdfDict> {
     }
 
     const appearance = new PdfDict();
+    if (field.appearanceMatrix !== undefined) {
+      // Editors regenerate widget appearances using /MK /R, in quarter turns.
+      const [a, b, c, d] = field.appearanceMatrix;
+      const angle = Math.atan2(b, a);
+      const turn = Math.round(angle / (Math.PI / 2));
+      if (turn !== 0 && Math.abs(angle - turn * Math.PI / 2) < 1e-10
+          && Math.abs(a * c + b * d) <= 1e-10 * Math.hypot(a, b) * Math.hypot(c, d)
+          && a * d > b * c) {
+        appearance.set('/R', new PdfNum((turn * 90 + 360) % 360));
+      }
+    }
     if (field.borderColor !== null && field.borderColor !== undefined) {
       appearance.set('/BC', PdfArray.fromColor(field.borderColor));
     }

@@ -154,7 +154,7 @@ export declare class PdfCanvas {
     addUrlLink(destination: string, x: number, top: number, width: number, height: number, border?: PdfBorderOptions): void;
     addNamedLink(destination: string, x: number, top: number, width: number, height: number, border?: PdfBorderOptions): void;
     private addLink;
-    addFormField(field: Omit<PdfFormFieldAnnotation, 'rect'>, x: number, top: number, width: number, height: number): void;
+    addFormField(field: Omit<PdfFormFieldAnnotation, 'rect' | 'appearanceMatrix'>, x: number, top: number, width: number, height: number): void;
     private addImage;
     /**
      * `q`. Upstream calls this `saveContext`; `save` is kept as the name the
