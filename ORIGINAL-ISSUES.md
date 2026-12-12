@@ -305,3 +305,16 @@ run.
   stream was accessible only under `/EF /F`. Both references now resolve
   to the same stream. The earlier Factur-X example also passed veraPDF.
   [Upstream PR #2038](https://github.com/DavBfr/dart_pdf/pull/2038)
+
+## Prefilled password fields
+
+In upstream `pdf/lib/src/widgets/forms.dart`, `TextField.paint` draws every
+non-null value into a normal appearance. `PdfTextField.build` in
+`pdf/lib/src/pdf/obj/annotation.dart` also writes the current and default values
+regardless of the password flag. This observation is based on source inspection.
+
+The port reproduced both paths with a dummy value and reset value. Inspecting
+the resulting widget showed `/V`, `/DV` and the literal value in a drawing
+operator. The port now saves an empty password field and discards supplied
+appearance streams before registering their PDF objects. The regression is in
+[test/form_field_values.test.mjs](test/form_field_values.test.mjs).

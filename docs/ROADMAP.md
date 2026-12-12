@@ -268,7 +268,7 @@ packed static tables; phase 6.9 adds directional layout and phase 6.11 PDF/A
 output. See [Phase 7](#phase-7--100-upstream-audit-fixes) and
 [6.11](#611-pdfa--output-intent-xmp-id-and-attachments) below.
 
-**2026-12-11 audit (on the review branch).** Helper tables honour an explicit
+**2026-12-11 audit (merged in PR #16).** Helper tables honour an explicit
 column direction across page breaks and align narrow children. PDF text strings
 preserve leading byte-order marker lookalikes, PDF names escape all delimiters,
 and pages with no resource references carry an empty resource dictionary.
@@ -281,9 +281,18 @@ The regenerated Factur-X example passed veraPDF 1.30.4 under profile 3b.
 [directional layout example](../examples/directional-layout-phase-6.9.mjs)
 shows an explicit LTR table on an RTL page.
 
+**Form-field follow-up (on the review branch).** Password fields open empty.
+Shared widgets must agree on password protection. Explicitly empty text and
+choice values survive serialization. Text alignment and wrapping follow the
+field settings, and editors can replace marked text in text and combo boxes.
+
+**Example gate:** all eight upstream examples generate. The
+[forms example](../examples/forms-phase-5.6.mjs) includes an editable password
+field and a right-aligned reference.
+
 ## Next step
 
-> Review the December fixes against the tagged 1.0.0 base. After merge,
+> Review the form-field fixes on top of merged PR #16. After merge,
 > continue the planned external PDF/A validation beyond the Factur-X example
 > and revisit GSUB-only Arabic fonts.
 

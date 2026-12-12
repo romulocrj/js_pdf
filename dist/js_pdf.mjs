@@ -18887,10 +18887,10 @@ class PdfAnnotation extends PdfObject {
       fieldParams.set("/Opt", new PdfArray(field.items.map(item => new PdfString(item))));
     }
     const isButton = field.fieldType === "checkbox" || field.fieldType === "button";
-    if (field.value) {
+    if (field.value != null && (!isButton || field.value !== "")) {
       fieldParams.set("/V", isButton ? new PdfName(field.value) : new PdfString(field.value));
     }
-    if (field.defaultValue) {
+    if (field.defaultValue != null && (!isButton || field.defaultValue !== "")) {
       fieldParams.set("/DV", isButton ? new PdfName(field.defaultValue) : new PdfString(field.defaultValue));
     }
     if (field.fieldType === "checkbox") {
@@ -19110,6 +19110,10 @@ class PdfaAttachedFiles {
   }
 }
 
+function isPasswordField(annotation) {
+  return annotation.kind === "form" && annotation.fieldType === "text" && ((annotation.fieldFlags ?? 0) & 1 << 13) !== 0;
+}
+
 class PdfDocument {
   constructor(metadata, settings = DEFAULT_PDF_SETTINGS) {
     this.serial = 0;
@@ -19281,7 +19285,21 @@ class PdfDocument {
       rollover: appearances.rollover === undefined ? undefined : this.formAppearanceObject(appearances.rollover)
     };
   }
+  checkPasswordFields(annotations) {
+    const onPage = new Map;
+    for (const field of annotations) {
+      if (field.kind !== "form") continue;
+      const password = isPasswordField(field);
+      const previous = this.formFieldKids.get(field.name)?.[0];
+      const expected = previous === undefined ? onPage.get(field.name) : isPasswordField(previous.annotation);
+      if (expected !== undefined && expected !== password) {
+        throw new RangeError(`Form field ${field.name} has inconsistent password flags`);
+      }
+      onPage.set(field.name, password);
+    }
+  }
   addPage(format, content, fonts = new Map, graphicStates = new Map, patterns = new Map, shadings = new Map, images = new Map, annotations = [], forms = new Map) {
+    if (annotations.length > 0) this.checkPasswordFields(annotations);
     const resources = [];
     for (const [font, name] of fonts) {
       resources.push([ name, this.fontObject(font) ]);
@@ -19305,7 +19323,13 @@ class PdfDocument {
     }
     for (const [form, name] of forms) page.addXObject(name, this.formObject(form));
     const pdfa = this.settings.pdfa !== undefined;
-    for (const annotation of annotations) {
+    for (const spec of annotations) {
+      const annotation = spec.kind === "form" && isPasswordField(spec) ? {
+        ...spec,
+        value: null,
+        defaultValue: null,
+        appearances: undefined
+      } : spec;
       let appearanceName = null;
       if (annotation.kind === "form") {
         const font = annotation.font;
@@ -21243,6 +21267,22 @@ function appearanceFor(context, width, height, child) {
   };
 }
 
+function textAppearance(context, width, height, text, rightPadding) {
+  const appearance = appearanceFor(context, width, height, new Container({
+    padding: {
+      left: 4,
+      right: rightPadding,
+      top: 2,
+      bottom: 2
+    },
+    child: text
+  }));
+  return {
+    ...appearance,
+    content: `/Tx BMC\n${appearance.content}EMC\n`
+  };
+}
+
 class ChoiceField extends Widget {
   constructor({name, items, value = null, width = 120, height = 13, textStyle = null}) {
     super();
@@ -21300,17 +21340,10 @@ class ChoiceField extends Widget {
       fontSize: style.fontSize ?? 12,
       textColor: style.color ?? [ 0, 0, 0 ],
       appearances: this.value === null ? undefined : {
-        normal: appearanceFor(context, box.width, box.height, new Container({
-          padding: {
-            left: 4,
-            right: 16,
-            top: 2,
-            bottom: 2
-          },
-          child: new Text(this.value, {
-            style: this.textStyle ?? undefined
-          })
-        }))
+        normal: textAppearance(context, box.width, box.height, new Text(this.value, {
+          style: this.textStyle ?? undefined,
+          softWrap: false
+        }), 16)
       }
     }, box.x, box.y, box.width, box.height);
   }
@@ -21495,17 +21528,21 @@ class TextField extends Widget {
       y: box.y
     });
     const style = resolvedStyle(context, this.options.textStyle ?? null);
+    const flags = this.options.fieldFlags ?? [];
+    const password = flags.includes("password");
+    const value = password ? null : this.options.value ?? null;
+    const multiline = flags.includes("multiline");
     context.canvas.addFormField({
       kind: "form",
       fieldType: "text",
       border: this.options.border,
       name: this.name,
-      value: this.options.value ?? null,
-      defaultValue: this.options.defaultValue ?? null,
+      value,
+      defaultValue: password ? null : this.options.defaultValue ?? null,
       maxLength: this.options.maxLength ?? null,
       alternateName: this.options.alternateName ?? null,
       mappingName: this.options.mappingName ?? null,
-      fieldFlags: fieldFlagsValue(this.options.fieldFlags ?? []),
+      fieldFlags: fieldFlagsValue(flags),
       textAlign: this.options.textAlign ?? null,
       borderColor: this.options.color == null ? null : normalizePaintColor(this.options.color),
       backgroundColor: this.options.backgroundColor == null ? null : normalizePaintColor(this.options.backgroundColor),
@@ -21513,18 +21550,13 @@ class TextField extends Widget {
       font: style.font === null ? context.document.font : context.document.resolveFont(style.font),
       fontSize: style.fontSize ?? 12,
       textColor: style.color ?? [ 0, 0, 0 ],
-      appearances: this.options.value === null || this.options.value === undefined ? undefined : {
-        normal: appearanceFor(context, box.width, box.height, new Container({
-          padding: {
-            left: 4,
-            right: 4,
-            top: 2,
-            bottom: 2
-          },
-          child: new Text(this.options.value, {
-            style: this.options.textStyle ?? undefined
-          })
-        }))
+      appearances: value === null ? undefined : {
+        normal: textAppearance(context, box.width, box.height, new Text(multiline ? value : value.replace(/\r\n|[\r\n\u2028\u2029]/g, " "), {
+          style: this.options.textStyle ?? undefined,
+          textAlign: this.options.textAlign ?? "left",
+          softWrap: multiline,
+          overflow: "clip"
+        }), 4)
       }
     }, box.x, box.y, box.width, box.height);
   }

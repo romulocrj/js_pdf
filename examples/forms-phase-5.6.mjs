@@ -109,6 +109,7 @@ export function generateFormsPhase56() {
                   new Pdf.Expanded({
                     child: field('Reference', new Pdf.TextField({
                       name: 'reference',
+                      textAlign: 'right',
                       value: 'JS-PDF-0056',
                       fieldFlags: ['readOnly'],
                       width: 180,
@@ -118,6 +119,13 @@ export function generateFormsPhase56() {
                   })
                 ]
               }),
+              field('Password', new Pdf.TextField({
+                name: 'password',
+                fieldFlags: ['password'],
+                value: 'example-prefill',
+                defaultValue: 'example-reset',
+                height: 26
+              })),
               field('Notes', new Pdf.TextField({
                 name: 'notes',
                 value: 'This field accepts multiple lines when edited.',

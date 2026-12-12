@@ -83,6 +83,7 @@ export interface TextFieldOptions {
     readonly child?: AnyWidget | null;
     readonly width?: number;
     readonly height?: number;
+    /** Prefilled and default values are omitted when saving a password field. */
     readonly value?: string | null;
     readonly defaultValue?: string | null;
     readonly textStyle?: TextStyle | null;

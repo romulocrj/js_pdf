@@ -112,6 +112,8 @@ export declare class PdfDocument {
     private formObject;
     private formAppearanceObject;
     private resolveFormAppearances;
+    /** Widgets with one field name share their value, flags and reset value. */
+    private checkPasswordFields;
     /**
      * Append a page. Its fonts and content stream are created first so they are
      * numbered before the page that references them, keeping the file in

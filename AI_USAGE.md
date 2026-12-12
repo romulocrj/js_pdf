@@ -275,7 +275,7 @@ Prefer the same composition strategy used by [dart_pdf](https://github.com/DavBf
 - `Stack` and `Positioned` for overlays.
 - `Wrap`, `GridView`, `ListView` and `Partitions` for repeated or parallel layouts.
 - `Table` for widget cells, or `TableHelper.fromTextArray` for scalar data.
-  On the December review branch, `tableDirection` sets the helper's column
+  Since PR #16, `tableDirection` sets the helper's column
   order and cell text direction. `headerDirection` overrides header text only.
 - `Header`, `Paragraph`, `Bullet` and `TableOfContent` for long documents.
 
@@ -693,6 +693,12 @@ and borders are displayed. `PdfBorder({ width, style, dash })` supports
 work on geometric annotations; link builders accept an optional second
 `{ border }` argument and `TextField` accepts `border`. This is annotation
 metadata, separate from the painted widget's `Border`/`BorderSide`.
+
+On the form-field review branch, `TextField({ fieldFlags: ['password'], ... })`
+opens as an empty, editable password control. Saving discards its `value` and
+`defaultValue`. Give all widgets of a shared field the same password setting.
+For ordinary text fields, `textAlign` controls the initial appearance and
+`fieldFlags: ['multiline']` enables line wrapping.
 
 ## Compatibility conveniences
 
