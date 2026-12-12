@@ -138,7 +138,7 @@ class HelperCell extends Widget<HelperCellLayoutData> {
     const padding = insetsIn(context, this.padding);
     const horizontal = insetsHorizontal(padding);
     const vertical = insetsVertical(padding);
-    const childBox = this.child.layout(context, parent.deflate(padding));
+    const childBox = this.child.layout(context, parent.deflate(padding).loosen());
     const size = parent.constrain({
       width: childBox.width + horizontal,
       height: Math.max(this.minimumHeight, childBox.height + vertical)
@@ -221,9 +221,9 @@ export interface TableTextArrayOptions {
   readonly headerCellDecoration?: TableDecorationInput | null;
   readonly rowDecoration?: TableDecorationInput | null;
   readonly oddRowDecoration?: TableDecorationInput | null;
-  /** The `textDirection` of the header cells' text. */
+  /** Direction of header text; defaults to the table direction. */
   readonly headerDirection?: TextDirection | null;
-  /** The `textDirection` of the body cells' text. */
+  /** Direction of the columns and cell text; defaults to the ambient direction. */
   readonly tableDirection?: TextDirection | null;
   readonly cellBuilder?: OnCell | null;
   readonly textStyleBuilder?: OnCellTextStyle | null;
@@ -335,7 +335,7 @@ export class TableHelper {
         // alignment already places a single line, and a wrapped one reads
         // better ragged-right.
         ...isHeaderRow ? {} : { align: textAlign(resolvedAlignment) },
-        textDirection: isHeader ? headerDirection : tableDirection
+        textDirection: isHeader ? headerDirection ?? tableDirection : tableDirection
       });
       return new HelperCell({
         child: text,
@@ -387,6 +387,7 @@ export class TableHelper {
       border,
       tableWidth,
       children: rows,
+      textDirection: tableDirection,
       columnWidths,
       defaultColumnWidth,
       defaultVerticalAlignment: 'full'

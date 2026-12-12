@@ -365,7 +365,7 @@ test('PDF/A-3 attachments: byte sizes, a sorted escaped name tree and /AF', () =
     assert.match(spec, /\/Type \/Filespec/);
     assert.match(spec, /\/F (\(|<)/);
     assert.match(spec, /\/UF (\(|<)/);
-    assert.match(spec, /\/EF << \/F \d+ 0 R >>/);
+    assert.match(spec, /\/EF << \/F (\d+ 0 R) \/UF \1 >>/);
   });
   assert.deepEqual(specs.map(spec => /\/AFRelationship \/(\w+)/.exec(spec)[1]), ['Alternative', 'Source', 'Data', 'Supplement']);
   assert.match(specs[0], /\/Desc \(Invoice data\)/);
@@ -374,7 +374,7 @@ test('PDF/A-3 attachments: byte sizes, a sorted escaped name tree and /AF', () =
 
   const file = id => pdf.objects.get(id);
   const fileOf = spec => file(pdf.ref(spec, '/F'));
-  const embedded = specs.map(spec => fileOf(/\/EF << (\/F \d+ 0 R) >>/.exec(spec)[1]));
+  const embedded = specs.map(spec => fileOf(/\/EF << (\/F \d+ 0 R) /.exec(spec)[1]));
   embedded.forEach(body => assert.match(body, /\/Type \/EmbeddedFile/));
   assert.match(embedded[0], /\/Subtype \/text#2fxml/);
   assert.match(embedded[1], /\/Subtype \/application#2foctet-stream/);
@@ -529,4 +529,14 @@ test('without pdfa the writer is unchanged', () => {
   const dated = new Pdf.Document({ creationDate: DATE });
   dated.addPage(new Pdf.Page({ build: () => new Pdf.Text('x') }));
   assert.match(parse(dated.save()).info, /\/CreationDate \(D:20261110123045Z\)/);
+});
+
+test('PDF/A keeps distinct attachment names whose old byte encodings collided', () => {
+  const bytes = pdfaDocument({ pdfa: { attachments: [
+    { name: 'þÿAB', data: 'one' }, { name: '\u4142', data: 'two' }
+  ] } }).save();
+  const pdf = parse(bytes);
+  const names = pdf.objects.get(pdf.ref(pdf.root, '/Names'));
+  const tree = pdf.objects.get(pdf.ref(names, '/EmbeddedFiles'));
+  assert.match(tree, /\/Names \[<feff00fe00ff00410042> \d+ 0 R <feff4142> \d+ 0 R\]/);
 });

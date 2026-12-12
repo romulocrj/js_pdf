@@ -115,6 +115,8 @@ export function pdfHexString(values: readonly number[], digits = 4): string {
  * is the euro sign - so a literal would read back as something else.
  */
 function fitsPdfDocEncoding(value: string): boolean {
+  // Readers recognize these leading bytes as UTF-16BE, UTF-16LE or UTF-8.
+  if (value.startsWith('þÿ') || value.startsWith('ÿþ') || value.startsWith('ï»¿')) return false;
   for (let index = 0; index < value.length; index++) {
     const unit = value.charCodeAt(index);
     if (unit < 0x20

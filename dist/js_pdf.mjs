@@ -922,46 +922,31 @@ function utf8Encode(text) {
 function utf8Decode(bytes) {
   let text = "";
   for (let i = 0; i < bytes.length; ) {
-    const first = bytes[i];
-    let point;
-    let length;
+    const first = bytes[i++];
     if (first < 128) {
-      point = first;
-      length = 1;
-    } else if ((first & 224) === 192) {
-      point = first & 31;
-      length = 2;
-    } else if ((first & 240) === 224) {
-      point = first & 15;
-      length = 3;
-    } else if ((first & 248) === 240) {
-      point = first & 7;
-      length = 4;
-    } else {
-      text += "�";
-      i++;
+      text += String.fromCharCode(first);
       continue;
     }
-    if (i + length > bytes.length) {
+    if (first < 194 || first > 244) {
       text += "�";
-      break;
+      continue;
     }
-    let valid = true;
+    const length = first < 224 ? 2 : first < 240 ? 3 : 4;
+    let point = first & 127 >> length;
+    let lower = first === 224 ? 160 : first === 240 ? 144 : 128;
+    let upper = first === 237 ? 159 : first === 244 ? 143 : 191;
     for (let n = 1; n < length; n++) {
-      const byte = bytes[i + n];
-      if ((byte & 192) !== 128) {
-        valid = false;
+      const next = bytes[i];
+      if (next === undefined || next < lower || next > upper) {
+        point = 65533;
         break;
       }
-      point = point << 6 | byte & 63;
-    }
-    if (!valid || point > 1114111) {
-      text += "�";
+      point = point << 6 | next & 63;
       i++;
-      continue;
+      lower = 128;
+      upper = 191;
     }
     text += String.fromCodePoint(point);
-    i += length;
   }
   return text;
 }
@@ -979,7 +964,7 @@ class PdfName extends PdfDataType {
     const length = bytes === null ? this.value.length : bytes.length;
     for (let index = 0; index < length; index++) {
       const code = bytes === null ? this.value.charCodeAt(index) : bytes[index];
-      if (code < 33 || code > 126 || code === 35 || code === 47 && index > 0 || code === 91 || code === 93 || code === 40 || code === 41 || code === 60 || code === 62) {
+      if (code < 33 || code > 126 || code === 35 || code === 37 || code === 123 || code === 125 || code === 47 && index > 0 || code === 91 || code === 93 || code === 40 || code === 41 || code === 60 || code === 62) {
         s.putString(`#${code.toString(16).padStart(2, "0")}`);
       } else {
         s.putByte(code);
@@ -2939,6 +2924,7 @@ function pdfHexString(values, digits = 4) {
 }
 
 function fitsPdfDocEncoding(value) {
+  if (value.startsWith("þÿ") || value.startsWith("ÿþ") || value.startsWith("ï»¿")) return false;
   for (let index = 0; index < value.length; index++) {
     const unit = value.charCodeAt(index);
     if (unit < 32 ? unit !== 9 && unit !== 10 && unit !== 13 : unit > 126 && unit < 161 || unit === 173 || unit > 255) return false;
@@ -18687,6 +18673,9 @@ class PdfPage extends PdfGraphicStream {
     this.params.set("/Parent", this.pageList.ref());
     this.params.set("/MediaBox", PdfArray.fromNum([ 0, 0, this.pageFormat.width, this.pageFormat.height ]));
     super.prepare();
+    if (!this.params.has("/Resources") && !this.pageList.params.has("/Resources")) {
+      this.params.set("/Resources", new PdfDict);
+    }
     if (this.contents.length === 1) {
       this.params.set("/Contents", this.contents[0].ref());
     } else if (this.contents.length > 1) {
@@ -19094,7 +19083,7 @@ class PdfaAttachedFiles {
       stream.params.set("/Type", new PdfName("/EmbeddedFile"));
       stream.params.set("/Subtype", new PdfName("/" + file.mimeType));
       stream.params.set("/Params", new PdfDict([ [ "/Size", new PdfNum(file.data.length) ], [ "/ModDate", PdfString.fromDate(file.modificationDate ?? date) ] ]));
-      const spec = new PdfObject(document, new PdfDict([ [ "/Type", new PdfName("/Filespec") ], [ "/F", new PdfString(file.name) ], [ "/UF", new PdfString(file.name) ], [ "/EF", new PdfDict([ [ "/F", stream.ref() ] ]) ], [ "/AFRelationship", new PdfName("/" + file.relationship) ] ]));
+      const spec = new PdfObject(document, new PdfDict([ [ "/Type", new PdfName("/Filespec") ], [ "/F", new PdfString(file.name) ], [ "/UF", new PdfString(file.name) ], [ "/EF", new PdfDict([ [ "/F", stream.ref() ], [ "/UF", stream.ref() ] ]) ], [ "/AFRelationship", new PdfName("/" + file.relationship) ] ]));
       if (file.description) spec.params.set("/Desc", new PdfString(file.description));
       this.specs.push(spec);
       keyed.push({
@@ -23136,7 +23125,7 @@ class HelperCell extends Widget {
     const padding = insetsIn(context, this.padding);
     const horizontal = insetsHorizontal(padding);
     const vertical = insetsVertical(padding);
-    const childBox = this.child.layout(context, parent.deflate(padding));
+    const childBox = this.child.layout(context, parent.deflate(padding).loosen());
     const size = parent.constrain({
       width: childBox.width + horizontal,
       height: Math.max(this.minimumHeight, childBox.height + vertical)
@@ -23217,7 +23206,7 @@ class TableHelper {
         ...isHeaderRow ? {} : {
           align: textAlign(resolvedAlignment)
         },
-        textDirection: isHeader ? headerDirection : tableDirection
+        textDirection: isHeader ? headerDirection ?? tableDirection : tableDirection
       });
       return new HelperCell({
         child: text,
@@ -23251,6 +23240,7 @@ class TableHelper {
       border,
       tableWidth,
       children: rows,
+      textDirection: tableDirection,
       columnWidths,
       defaultColumnWidth,
       defaultVerticalAlignment: "full"

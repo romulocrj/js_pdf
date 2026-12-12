@@ -14,12 +14,8 @@
  * Original Dart sources ported into this file:
  *   - pdf/lib/src/pdf/format/name.dart
  *
- * Divergence: the port also escapes `)` (0x29). Upstream's escape list covers
- * `(` but omits its closing partner, so a name containing `)` serializes to
- * something a conformant reader would mis-parse — PDF 32000-1 §7.3.5 requires
- * every delimiter in a name to be hex-escaped. No name the port emits today
- * contains one, so this changes no output; it stops a future one from being
- * silently wrong.
+ * Upstream omits the closing parenthesis, percent sign and braces from its
+ * delimiter list. In particular, a literal percent starts a PDF comment.
  *
  * The escapes are over UTF-8 bytes, as upstream #1980 fixed: escaping UTF-16
  * code units wrote `/中` as `/#4e2d`, where `#` must take exactly two digits.
@@ -58,6 +54,9 @@ export class PdfName extends PdfDataType {
         code < 0x21 ||
         code > 0x7e ||
         code === 0x23 ||
+        code === 0x25 ||
+        code === 0x7b ||
+        code === 0x7d ||
         (code === 0x2f && index > 0) ||
         code === 0x5b ||
         code === 0x5d ||

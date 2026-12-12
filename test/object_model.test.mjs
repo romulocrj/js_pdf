@@ -80,6 +80,7 @@ test('PdfName hex-escapes delimiters and keeps the leading slash literal', () =>
   assert.equal(write(new PdfName('/A B')), '/A#20B');
   assert.equal(write(new PdfName('/a/b')), '/a#2fb');
   assert.equal(write(new PdfName('/x#y')), '/x#23y');
+  assert.equal(write(new PdfName('/x%{y}')), '/x#25#7by#7d');
   assert.equal(write(new PdfName('/[]()<>')), '/#5b#5d#28#29#3c#3e');
   assert.throws(() => new PdfName('Type'), TypeError);
 });
@@ -334,12 +335,12 @@ test('one font object is shared by every page that uses it', () => {
   assert.equal((source.match(/\/Font << \/F1 4 0 R >>/g) ?? []).length, 2);
 });
 
-test('a page that drew nothing gets no /Resources at all', () => {
+test('a page with no resource references has an empty resource dictionary', () => {
   const document = new PdfDocument({ creator: 'js_pdf' });
   document.addPage(PageFormat.A4, 'q Q\n');
 
   const source = latin1(document.save());
-  assert.ok(!source.includes('/Resources'), 'an empty resource dict is omitted');
+  assert.match(source, /\/Type \/Page\b[^>]*\/Resources <<\s*>>/);
 });
 
 test('PdfGraphicStream collects fonts, XObjects, states and shadings', () => {

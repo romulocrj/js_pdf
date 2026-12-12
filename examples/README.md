@@ -56,7 +56,8 @@ delayed builds, directionality, watermarks, footers, outlines and native
 geometric annotations. `production-pagination.mjs` is the English production
 case proving that `Inseparable` moves a chart title and chart together.
 `directional-layout-phase-6.9.mjs` shows right-to-left rows, tables, grids and
-wraps with directional insets and alignment. `pdfa-phase-6.11.mjs` is a
+wraps with directional insets and alignment. Its last page includes an explicitly
+left-to-right table with two narrow widgets aligned to the outside edges. `pdfa-phase-6.11.mjs` is a
 PDF/A-3B invoice with an embedded Factur-X XML and the documents PDF/A refuses;
 it needs `assets/OpenSans-*.ttf` and `assets/JsPdfSrgbExample.icc`, a
 port-authored test profile (not for production, not verified with veraPDF).

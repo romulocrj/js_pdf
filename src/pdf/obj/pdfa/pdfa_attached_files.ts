@@ -114,7 +114,7 @@ export class PdfaAttachedFiles {
         ['/Type', new PdfName('/Filespec')],
         ['/F', new PdfString(file.name)],
         ['/UF', new PdfString(file.name)],
-        ['/EF', new PdfDict([['/F', stream.ref()]])],
+        ['/EF', new PdfDict([['/F', stream.ref()], ['/UF', stream.ref()]])],
         ['/AFRelationship', new PdfName('/' + file.relationship)]
       ]));
       if (file.description) spec.params.set('/Desc', new PdfString(file.description));

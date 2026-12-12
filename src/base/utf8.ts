@@ -78,52 +78,34 @@ export function utf8Decode(bytes: Uint8Array): string {
   let text = '';
 
   for (let i = 0; i < bytes.length;) {
-    const first = bytes[i] as number;
-    let point: number;
-    let length: number;
-
+    const first = bytes[i++]!;
     if (first < 0x80) {
-      point = first;
-      length = 1;
-    } else if ((first & 0xe0) === 0xc0) {
-      point = first & 0x1f;
-      length = 2;
-    } else if ((first & 0xf0) === 0xe0) {
-      point = first & 0x0f;
-      length = 3;
-    } else if ((first & 0xf8) === 0xf0) {
-      point = first & 0x07;
-      length = 4;
-    } else {
+      text += String.fromCharCode(first);
+      continue;
+    }
+    if (first < 0xc2 || first > 0xf4) {
       text += '�';
-      i++;
       continue;
     }
 
-    if (i + length > bytes.length) {
-      text += '�';
-      break;
-    }
-
-    let valid = true;
+    const length = first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+    let point = first & (0x7f >> length);
+    // Restrict the second byte to shortest-form encodings of Unicode scalars.
+    let lower = first === 0xe0 ? 0xa0 : first === 0xf0 ? 0x90 : 0x80;
+    let upper = first === 0xed ? 0x9f : first === 0xf4 ? 0x8f : 0xbf;
     for (let n = 1; n < length; n++) {
-      const byte = bytes[i + n] as number;
-      if ((byte & 0xc0) !== 0x80) {
-        valid = false;
+      const next = bytes[i];
+      if (next === undefined || next < lower || next > upper) {
+        // Replace the valid prefix and reconsider the offending byte as a lead.
+        point = 0xfffd;
         break;
       }
-      point = (point << 6) | (byte & 0x3f);
-    }
-
-    if (!valid || point > 0x10ffff) {
-      text += '�';
+      point = (point << 6) | (next & 0x3f);
       i++;
-      continue;
+      lower = 0x80;
+      upper = 0xbf;
     }
-
     text += String.fromCodePoint(point);
-    i += length;
   }
-
   return text;
 }

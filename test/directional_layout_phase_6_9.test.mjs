@@ -473,3 +473,44 @@ test('Icon follows the ambient direction when it has none of its own', () => {
   assert.ok(!(ltr instanceof Pdf.Transform));
   assert.ok(mirrored instanceof Pdf.Transform);
 });
+
+test('helper columns follow an explicit direction across fragments and preserve logical indices', () => {
+  const ctx = context();
+  const formatted = [];
+  const table = Pdf.TableHelper.fromTextArray({
+    headers: ['A', 'B'], data: [['C', 'D'], ['E', 'F']], tableDirection: 'rtl',
+    headerDirection: 'ltr', cellPadding: 0, headerHeight: 20, cellHeight: 20,
+    tableWidth: 'min', columnWidths: { 0: new Pdf.FixedColumnWidth(30), 1: new Pdf.FixedColumnWidth(50) },
+    cellFormat(column, value) { formatted.push([column, value]); return value; }
+  });
+  const constraints = new Pdf.BoxConstraints({ maxWidth: 80, maxHeight: 40 });
+  const first = table.layoutSpan(ctx, constraints, table.initialSpanState());
+  const last = table.layoutSpan(ctx, constraints, first.nextState);
+  assert.ok(first.hasMore);
+  assert.equal(last.hasMore, false);
+  for (const fragment of [first, last]) {
+    assert.deepEqual(fragment.box.data.rows.map(row => row.cells.map(cell => cell.x)), [[50, 0], [50, 0]]);
+  }
+  assert.deepEqual(formatted, [[0, 'C'], [1, 'D'], [0, 'E'], [1, 'F']]);
+  assert.equal(table.children[0].children[0].child.textDirection, 'ltr');
+  assert.equal(table.children[1].children[0].child.textDirection, 'rtl');
+});
+
+test('helper headers inherit the table direction and an LTR override wins on an RTL page', () => {
+  const table = Pdf.TableHelper.fromTextArray({
+    headers: ['A', 'B'], data: [['C', 'D']], headerCount: 2, tableDirection: 'ltr'
+  });
+  const box = table.layout(rtl(), new Pdf.BoxConstraints({ maxWidth: 80 }));
+  for (const row of box.data.rows) {
+    assert.equal(row.cells[0].x, 0);
+    assert.equal(row.row.children[0].child.textDirection, 'ltr');
+  }
+});
+
+test('helper alignment positions a narrow widget inside a wider cell', () => {
+  const log = placed(context(), entries => Pdf.TableHelper.fromTextArray({
+    data: [[new Probe('cell', 10, 5, entries)]], headerCount: 0, tableWidth: 'min',
+    columnWidths: { 0: new Pdf.FixedColumnWidth(50) }, cellPadding: 2, cellAlignment: 'centerRight'
+  }));
+  assert.deepEqual(log, [['cell', 38, 2]]);
+});

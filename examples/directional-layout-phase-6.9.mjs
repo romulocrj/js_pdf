@@ -186,6 +186,15 @@ export function generateDirectionalLayoutPhase69(api = defaultApi, compress = tr
         headerDecoration: new BoxDecoration({ color: PdfColors.indigo }),
         cellStyle: new TextStyle({ fontSize: 9 }),
         border: TableBorder.all({ color: PdfColors.blueGrey300, width: 0.5 })
+      }),
+      text('Explicit LTR table on this RTL page', 10),
+      TableHelper.fromTextArray({
+        tableDirection: 'ltr',
+        headers: ['First column', 'Second column'],
+        data: [[chip('Left', PdfColors.indigo, 40), chip('Right', PdfColors.teal500, 40)]],
+        defaultColumnWidth: new FixedColumnWidth(140),
+        tableWidth: 'min',
+        cellAlignments: { 0: 'centerLeft', 1: 'centerRight' }
       })
     ]
   }));
