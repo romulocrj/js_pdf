@@ -198,5 +198,24 @@ export function generateFormsPhase56() {
     })
   }));
 
+  document.addPage(new Pdf.Page({
+    margin: 42,
+    build: () => new Pdf.Column({
+      crossAxisAlignment: 'start',
+      gap: 12,
+      children: [
+        new Pdf.Header({ level: 0, text: 'Compact and repeated fields' }),
+        field('Default-height text', new Pdf.TextField({ name: 'compact-name', value: 'Hgpy' })),
+        field('Default-height choice', new Pdf.ChoiceField({
+          name: 'compact-role', items: ['Typography', 'Design'], value: 'Typography'
+        })),
+        new Pdf.Text('These two checkboxes share one value. Toggle either in a form editor.'),
+        ...['First copy', 'Second copy'].map(label => new Pdf.Row({
+          gap: 8, children: [new Pdf.Checkbox({ name: 'approved', value: true }), new Pdf.Text(label)]
+        }))
+      ]
+    })
+  }));
+
   return document.save();
 }

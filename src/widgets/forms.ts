@@ -25,6 +25,7 @@ import type { PdfBorderOptions } from '../pdf/obj/border.ts';
 import { PdfCanvas } from '../pdf/graphics.ts';
 import type {
   PdfFormAppearance,
+  PdfFormFieldAnnotation,
   PdfFormHighlighting,
   PdfTextFieldAlign
 } from '../pdf/obj/annotation.ts';
@@ -91,15 +92,11 @@ interface FormLayoutData {
   readonly childBox: AnyLayoutBox;
 }
 
-function resolvedStyle(context: RenderContext, style: TextStyle | null): TextStyle {
-  return context.theme.defaultTextStyle.merge(style);
-}
-
-function appearanceFor(
+function captureAppearance(
   context: RenderContext,
   width: number,
   height: number,
-  child: AnyWidget
+  paint: (scoped: RenderContext) => void
 ): PdfFormAppearance {
   const canvas = new PdfCanvas(height, { colorAlpha: context.canvas.colorAlpha });
   const scoped: RenderContext = {
@@ -107,8 +104,7 @@ function appearanceFor(
     canvas,
     pageFormat: { width, height }
   };
-  const childBox = child.layout(scoped, BoxConstraints.tight({ width, height }));
-  childBox.widget.paint(scoped, { ...childBox, x: 0, y: 0 });
+  paint(scoped);
   return {
     width,
     height,
@@ -122,15 +118,47 @@ function appearanceFor(
   };
 }
 
-/** Mark the value so an editor can replace its drawing (ISO 32000-1, 12.7.3.3). */
-function textAppearance(
-  context: RenderContext, width: number, height: number, text: Text, rightPadding: number
-): PdfFormAppearance {
-  const appearance = appearanceFor(context, width, height, new Container({
-    padding: { left: 4, right: rightPadding, top: 2, bottom: 2 },
-    child: text
-  }));
-  return { ...appearance, content: `/Tx BMC\n${appearance.content}EMC\n` };
+function appearanceFor(context: RenderContext, width: number, height: number, child: AnyWidget): PdfFormAppearance {
+  return captureAppearance(context, width, height, scoped => {
+    const box = child.layout(scoped, BoxConstraints.tight({ width, height }));
+    box.widget.paint(scoped, { ...box, x: 0, y: 0 });
+  });
+}
+
+// The preview and the editor use the same font size. Keep the requested size
+// when possible and use the full field height before shrinking a compact line.
+function fieldText(
+  context: RenderContext, width: number, height: number, value: string | null,
+  textStyle: TextStyle | null, rightPadding: number, align: PdfTextFieldAlign | undefined, multiline: boolean
+): Pick<PdfFormFieldAnnotation, 'font' | 'fontSize' | 'textColor' | 'appearances'> {
+  const style = context.theme.defaultTextStyle.merge(textStyle);
+  const font = style.font === null ? context.document.font : context.document.resolveFont(style.font);
+  const requested = style.fontSize ?? 12;
+  const extent = font.ascent - font.descent;
+  const fontSize = extent > 0 ? Math.min(requested, height / extent) : requested;
+  const attributes = { font, fontSize, textColor: style.color ?? [0, 0, 0] as const };
+  if (value === null) return attributes;
+
+  const normal = captureAppearance(context, width, height, scoped => {
+    const { canvas } = scoped;
+    const contentWidth = Math.max(0, width - 4 - rightPadding);
+    const padding = Math.max(0, Math.min(2, (height - extent * fontSize) / 2));
+    const baseline = Math.min(height - padding + font.descent * fontSize,
+      Math.max(padding + font.ascent * fontSize, 2 + fontSize));
+    const text = new Text(multiline ? value : value.replace(/\r\n|[\r\n\u2028\u2029]/g, ' '), {
+      style: textStyle ?? undefined, fontSize, textAlign: align, softWrap: multiline, overflow: 'visible'
+    });
+    const box = text.layout(scoped, BoxConstraints.tightFor({ width: contentWidth }));
+    canvas.push('/Tx BMC');
+    canvas.saveContext();
+    canvas.drawRect(4, padding, contentWidth, height - 2 * padding);
+    canvas.clipPath();
+    // Text measures its baseline one em below its top in widget coordinates.
+    text.paint(scoped, { ...box, x: 4, y: baseline - fontSize });
+    canvas.restoreContext();
+    canvas.push('EMC');
+  });
+  return { ...attributes, appearances: { normal } };
 }
 
 export interface ChoiceFieldOptions {
@@ -181,7 +209,6 @@ export class ChoiceField extends Widget<FormLayoutData> {
 
   override paint(context: RenderContext, box: PositionedBox<FormLayoutData>): void {
     box.data.childBox.widget.paint(context, { ...box.data.childBox, x: box.x, y: box.y });
-    const style = resolvedStyle(context, this.textStyle);
     context.canvas.addFormField({
       kind: 'form',
       fieldType: 'choice',
@@ -189,13 +216,7 @@ export class ChoiceField extends Widget<FormLayoutData> {
       items: this.items,
       value: this.value,
       fieldFlags: fieldFlagsValue(['combo']),
-      font: style.font === null ? context.document.font : context.document.resolveFont(style.font),
-      fontSize: style.fontSize ?? 12,
-      textColor: style.color ?? [0, 0, 0],
-      appearances: this.value === null ? undefined : {
-        normal: textAppearance(context, box.width, box.height,
-          new Text(this.value, { style: this.textStyle ?? undefined, softWrap: false }), 16)
-      }
+      ...fieldText(context, box.width, box.height, this.value, this.textStyle, 16, undefined, false)
     }, box.x, box.y, box.width, box.height);
   }
 }
@@ -449,7 +470,6 @@ export class TextField extends Widget<FormLayoutData> {
 
   override paint(context: RenderContext, box: PositionedBox<FormLayoutData>): void {
     box.data.childBox.widget.paint(context, { ...box.data.childBox, x: box.x, y: box.y });
-    const style = resolvedStyle(context, this.options.textStyle ?? null);
     const flags = this.options.fieldFlags ?? [];
     const password = flags.includes('password');
     const value = password ? null : this.options.value ?? null;
@@ -471,18 +491,8 @@ export class TextField extends Widget<FormLayoutData> {
         ? null
         : normalizePaintColor(this.options.backgroundColor),
       highlighting: this.options.highlighting ?? null,
-      font: style.font === null ? context.document.font : context.document.resolveFont(style.font),
-      fontSize: style.fontSize ?? 12,
-      textColor: style.color ?? [0, 0, 0],
-      appearances: value === null ? undefined : {
-        normal: textAppearance(context, box.width, box.height,
-          new Text(multiline ? value : value.replace(/\r\n|[\r\n\u2028\u2029]/g, ' '), {
-            style: this.options.textStyle ?? undefined,
-            textAlign: this.options.textAlign ?? 'left',
-            softWrap: multiline,
-            overflow: 'clip'
-          }), 4)
-      }
+      ...fieldText(context, box.width, box.height, value, this.options.textStyle ?? null,
+        4, this.options.textAlign ?? 'left', multiline)
     }, box.x, box.y, box.width, box.height);
   }
 }

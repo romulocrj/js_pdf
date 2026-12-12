@@ -11,6 +11,9 @@ Version numbers below 1.0.0 do not guarantee a stable public API.
 
 ### Fixed
 
+- Compact text and choice fields fit the initial text within the field height
+  and use the same font size for editing. Widgets sharing a name reject
+  conflicting field types, current values or reset values before adding the page.
 - Password fields open empty. Serialization omits prefilled values, reset
   values and supplied appearances for these fields. Widgets sharing a field
   name must agree on password protection.

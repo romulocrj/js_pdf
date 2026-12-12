@@ -290,7 +290,7 @@ field settings, and editors can replace marked text in text and combo boxes.
 [forms example](../examples/forms-phase-5.6.mjs) includes an editable password
 field and a right-aligned reference.
 
-**Navigation and annotations (on the review branch).** URI actions preserve Unicode
+**Navigation and annotations (merged in PR #18).** URI actions preserve Unicode
 destinations using UTF-8 percent escapes. Bookmarks follow transformed headings
 and preserve sibling relationships across skipped levels. Point annotations include
 stroke width in their selection bounds. Form appearances follow the widget transform.
@@ -298,9 +298,17 @@ stroke width in their selection bounds. Form appearances follow the widget trans
 **Example gate:** [annotations and links](../examples/annotations-phase-5.3.mjs)
 exercises all five cases alongside the eight upstream examples.
 
+**Compact and shared fields (on the review branch).** Compact text and choice
+fields fit their ascent and descent inside the existing widget bounds. Repeated
+controls must agree on field type, current value and reset value. A saved field
+can acquire additional widgets without duplicating its field dictionary entries.
+
+**Example gate:** the [forms example](../examples/forms-phase-5.6.mjs) includes
+default-height text and choice controls and two widgets for one checkbox field.
+
 ## Next step
 
-> Review the navigation and annotation fixes on top of merged PR #17. After merge,
+> Review the compact and shared field fixes for 1.0.1. After merge,
 > continue the planned external PDF/A validation beyond the Factur-X example
 > and revisit GSUB-only Arabic fonts.
 

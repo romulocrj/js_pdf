@@ -205,7 +205,11 @@ licensed Dart `qr` implementation is neither ported nor distributed.
   links, named destinations and interactive AcroForm controls. Headings register
   their destination in page coordinates after the paint transform. Each field
   appearance carries the linear part of that transform as its PDF form matrix.
-  The annotation rectangle supplies its position on the page.
+  The annotation rectangle supplies its position on the page. Text and choice
+  fields fit the first baseline using the font ascent and descent, and share
+  the fitted size with the editor through `/DA`. Repeated controls with one
+  name represent one field. The writer checks their types and initial values
+  before registering the page or its resources.
 - **`chart/` / `barcode.ts`** — data visualizations and rendering-neutral
   barcode operations carried through immutable layout data.
 - **`placeholders.ts` / `icon.ts` / `progress.ts`** — retained upstream utility

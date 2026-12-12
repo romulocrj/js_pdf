@@ -61,7 +61,7 @@ import type { Rgb } from './color.ts';
 import { PdfImageObject } from './obj/image.ts';
 import type { PdfImage } from './obj/image.ts';
 import { PdfAnnotation } from './obj/annotation.ts';
-import type { PdfAnnotationSpec } from './obj/annotation.ts';
+import type { PdfAnnotationSpec, PdfFormFieldAnnotation } from './obj/annotation.ts';
 import type {
   PdfFormAppearance,
   PdfFormAppearances,
@@ -392,17 +392,28 @@ export class PdfDocument {
   }
 
   /** Widgets with one field name share their value, flags and reset value. */
-  private checkPasswordFields(annotations: readonly PdfAnnotationSpec[]): void {
-    const onPage = new Map<string, boolean>();
+  private checkFormFields(annotations: readonly PdfAnnotationSpec[]): void {
+    const onPage = new Map<string, PdfFormFieldAnnotation>();
     for (const field of annotations) {
       if (field.kind !== 'form') continue;
-      const password = isPasswordField(field);
-      const previous = this.formFieldKids.get(field.name)?.[0];
-      const expected = previous === undefined ? onPage.get(field.name) : isPasswordField(previous.annotation);
-      if (expected !== undefined && expected !== password) {
-        throw new RangeError(`Form field ${field.name} has inconsistent password flags`);
+      const previous = onPage.get(field.name) ?? this.formFieldKids.get(field.name)?.[0]?.annotation;
+      if (previous?.kind === 'form') {
+        if (field.fieldType !== previous.fieldType) {
+          throw new RangeError(`Form field ${field.name} has inconsistent field types`);
+        }
+        if (isPasswordField(previous) !== isPasswordField(field)) {
+          throw new RangeError(`Form field ${field.name} has inconsistent password flags`);
+        }
+        // Password values are discarded. An unchecked box may omit /V or use /Off.
+        if (!isPasswordField(field)) {
+          const unset = field.fieldType === 'checkbox' ? '/Off' : null;
+          if ((previous.value ?? unset) !== (field.value ?? unset)
+            || (previous.defaultValue ?? unset) !== (field.defaultValue ?? unset)) {
+            throw new RangeError(`Form field ${field.name} has inconsistent current or default values`);
+          }
+        }
       }
-      onPage.set(field.name, password);
+      onPage.set(field.name, field);
     }
   }
 
@@ -426,7 +437,7 @@ export class PdfDocument {
     annotations: readonly PdfAnnotationSpec[] = [],
     forms: ReadonlyMap<PdfFormXObject, string> = new Map()
   ): PdfPage {
-    if (annotations.length > 0) this.checkPasswordFields(annotations);
+    if (annotations.length > 0) this.checkFormFields(annotations);
     const resources: [string, PdfObject<PdfDict>][] = [];
     for (const [font, name] of fonts) {
       resources.push([name, this.fontObject(font)]);
@@ -531,6 +542,11 @@ export class PdfDocument {
     let parent = first.parent;
     if (parent === null) {
       parent = new PdfObject(this, new PdfDict([['/T', new PdfString(name)]]));
+      // A prior save may already have prepared the first widget as a terminal
+      // field. Its field entries now belong exclusively to the shared parent.
+      for (const key of ['/T', '/FT', '/Ff', '/TU', '/TM', '/MaxLen', '/Q', '/Opt', '/V', '/DV', '/DA']) {
+        first.params.values.delete(key);
+      }
       first.parent = parent;
       this.catalog.formFields[this.catalog.formFields.indexOf(first)] = parent;
     }
