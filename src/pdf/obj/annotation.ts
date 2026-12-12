@@ -281,10 +281,10 @@ export class PdfAnnotation extends PdfObject<PdfDict> {
     }
 
     const isButton = field.fieldType === 'checkbox' || field.fieldType === 'button';
-    if (field.value) {
+    if (field.value != null && (!isButton || field.value !== '')) {
       fieldParams.set('/V', isButton ? new PdfName(field.value) : new PdfString(field.value));
     }
-    if (field.defaultValue) {
+    if (field.defaultValue != null && (!isButton || field.defaultValue !== '')) {
       fieldParams.set('/DV', isButton
         ? new PdfName(field.defaultValue)
         : new PdfString(field.defaultValue));

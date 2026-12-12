@@ -80,6 +80,12 @@ import { PdfaAttachedFiles } from './obj/pdfa/pdfa_attached_files.ts';
 
 export type { DocumentMetadata } from './obj/info.ts';
 
+/** PDF text field flag 14, Password (ISO 32000-1, Table 228). */
+function isPasswordField(annotation: PdfAnnotationSpec): boolean {
+  return annotation.kind === 'form' && annotation.fieldType === 'text'
+    && ((annotation.fieldFlags ?? 0) & (1 << 13)) !== 0;
+}
+
 /** One physical page, with its content stream already rendered to operators. */
 export interface SerializedPage {
   readonly format: PageSize;
@@ -376,6 +382,21 @@ export class PdfDocument {
     };
   }
 
+  /** Widgets with one field name share their value, flags and reset value. */
+  private checkPasswordFields(annotations: readonly PdfAnnotationSpec[]): void {
+    const onPage = new Map<string, boolean>();
+    for (const field of annotations) {
+      if (field.kind !== 'form') continue;
+      const password = isPasswordField(field);
+      const previous = this.formFieldKids.get(field.name)?.[0];
+      const expected = previous === undefined ? onPage.get(field.name) : isPasswordField(previous.annotation);
+      if (expected !== undefined && expected !== password) {
+        throw new RangeError(`Form field ${field.name} has inconsistent password flags`);
+      }
+      onPage.set(field.name, password);
+    }
+  }
+
   /**
    * Append a page. Its fonts and content stream are created first so they are
    * numbered before the page that references them, keeping the file in
@@ -396,6 +417,7 @@ export class PdfDocument {
     annotations: readonly PdfAnnotationSpec[] = [],
     forms: ReadonlyMap<PdfFormXObject, string> = new Map()
   ): PdfPage {
+    if (annotations.length > 0) this.checkPasswordFields(annotations);
     const resources: [string, PdfObject<PdfDict>][] = [];
     for (const [font, name] of fonts) {
       resources.push([name, this.fontObject(font)]);
@@ -430,7 +452,12 @@ export class PdfDocument {
     for (const [form, name] of forms) page.addXObject(name, this.formObject(form));
 
     const pdfa = this.settings.pdfa !== undefined;
-    for (const annotation of annotations) {
+    for (const spec of annotations) {
+      // Drop prefilled passwords and all supplied previews before any preview
+      // stream is registered, including streams outside the normal appearance.
+      const annotation = spec.kind === 'form' && isPasswordField(spec)
+        ? { ...spec, value: null, defaultValue: null, appearances: undefined }
+        : spec;
       let appearanceName: string | null = null;
       if (annotation.kind === 'form') {
         const font = annotation.font;

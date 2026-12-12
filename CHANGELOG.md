@@ -11,6 +11,13 @@ Version numbers below 1.0.0 do not guarantee a stable public API.
 
 ### Fixed
 
+- Password fields open empty. Serialization omits prefilled values, reset
+  values and supplied appearances for these fields. Widgets sharing a field
+  name must agree on password protection.
+- Initial text in a form follows its horizontal alignment and multiline flag.
+  Text fields and combo boxes mark the replaceable portion of their appearance
+  for editors and preserve explicitly empty string values.
+
 - `TableHelper.fromTextArray` honours `tableDirection` for column order
   and header text, including repeated headers. Aligned widgets within cells
   retain their measured width.

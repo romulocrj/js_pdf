@@ -9,9 +9,9 @@ Coverage of `DavBfr/dart_pdf` (`pdf/lib/`) by this port.
 [#2036](https://github.com/DavBfr/dart_pdf/issues/2036) concern Flutter printing.
 PRs [#2033](https://github.com/DavBfr/dart_pdf/pull/2033) and
 [#2038](https://github.com/DavBfr/dart_pdf/pull/2038) affect tables and attachments.
-The December corrections listed below are on the review branch.
+The December audit fixes merged in PR #16. The form-field follow-up below is on the review branch.
 Image DPI fixes incorporate `e2e3974f32`, `94e93729fc` and `b9b34aebf9`.
-**Ported:** 157 `.ts` files, 40,345 lines (TypeScript)
+**Ported:** 157 `.ts` files, 40,387 lines (TypeScript)
 
 **Phase-6 status:** phases 6.1–6.8, 6.10 and 6.12 are merged (PRs #5–#12).
 Phase 6.9 (directional geometry and RTL layout) is in 1.0.0; baseline
@@ -23,7 +23,7 @@ production output still needs validation.
 
 **1.0.0:** phases 7.0–7.7 fix the
 defects found in the 2026-11-10 audit and pack three static tables. The rows
-also cover the December review branch. Per-defect details are in
+also cover the December audit and the form-field follow-up. Per-defect details are in
 [ORIGINAL-ISSUES.md](../ORIGINAL-ISSUES.md) and the CHANGELOG.
 
 **PR #15 review follow-up (merged in 1.0.0):** colour alpha
@@ -151,7 +151,7 @@ on: an object registers itself with the document, hands out references through
 | `obj/image.dart`, `smask.dart` | 347 | `src/pdf/obj/image.ts`, `src/pdf/image/png.ts`, `src/pdf/image/jpeg.ts`, `src/pdf/image/jpeg_decoder.ts`, `src/pdf/image/jpeg_encoder.ts` | partial — typed PNG/JPEG decoding and quality-90 JPEG encoding; original JPEG bytes preserved unless genuinely reduced, lazy RGB JPEG writers, CMYK conversion, EXIF orientation, separate alpha channels and image `/SMask` |
 | `obj/shading.dart`, `pattern.dart`, `function.dart` | 349 | `src/pdf/obj/shading.ts`, `pattern.ts`, `function.ts` | partial — axial/radial DeviceRGB shadings, type-2 interpolation and type-3 stitching, direct shading-pattern dictionaries; no sampled streams or tiling patterns |
 | `obj/names.dart`, `outline.dart` | 296 | `src/pdf/obj/names.ts`, `outline.ts` | done — sorted named destinations and hierarchical outline tree with title, style, colour, siblings and closed descendants; unique byte-ordered destinations and immediate-children `/Count` (7.1) |
-| `obj/annotation.dart`, `border.dart` | 1070 | `src/pdf/obj/annotation.ts`, `border.ts` | partial — links, text notes, geometric annotations and form fields with `/AP`; all five custom border styles and dash arrays; under PDF/A, a normal-only `/AP` on every non-link annotation (6.11); signatures remain excluded |
+| `obj/annotation.dart`, `border.dart` | 1070 | `src/pdf/obj/annotation.ts`, `border.ts` | partial — links, text notes, geometric annotations and form fields with `/AP`; all five custom border styles and dash arrays; explicit empty text and choice values and password-safe serialization (form review); under PDF/A, a normal-only `/AP` on every non-link annotation (6.11); signatures remain excluded |
 | `obj/metadata.dart`, `page_label.dart` | 248 | `src/pdf/obj/metadata.ts`, `page_label.ts` | done — caller-supplied UTF-8 XMP, or the generated PDF/A packet (6.11), and all five page-label styles; page-0 label default (7.1) |
 | `obj/encryption.dart`, `signature.dart` | 151 | — | — |
 | `obj/pdfa/pdfa_color_profile.dart` | 46 | `src/pdf/obj/pdfa/pdfa_color_profile.ts` | done — ICC `/DestOutputProfile` with `/N` from the header (upstream: always 3), header and tag-table validation, `/GTS_PDFA1` output intent naming the caller's condition (6.11) |
@@ -215,7 +215,7 @@ both the grammar and the shape factories landed in phase 2.5.
 | `widgets/stack.dart`, `wrap.dart`, `grid_view.dart`, `partitions.dart` | 1376 | `src/widgets/stack.ts`, `wrap.ts`, `grid_view.ts`, `partitions.ts` | done — positioned overlays/clipping, multi-run wrap, fixed-track grid and parallel partitions; immutable continuation for wrap/grid/partitions; `PositionedDirectional`, RTL wrap and grid (6.9); `expand` tightens bounded axes only (7.6) |
 | `widgets/clip.dart` | 134 | `src/widgets/clip.ts` | done — rectangular, scaled rounded-rectangle and elliptical clip scopes over immutable child layout |
 | `widgets/chart/*.dart` | 1989 | `src/widgets/chart/*.ts` | partial — complete chart rendering through `Chart`, `CartesianGrid`, `PieGrid`, `RadialGrid`, `FixedAxis`, `ChartLegend`, `PointDataSet`, `BarDataSet`, `LineDataSet` and `PieDataSet`, including caller-supplied pie legend widgets and full-circle rounding tolerance; the upstream `ChartValue` base and deprecated `LineChartValue` alias are public; vertical axis reserves label height (7.6) |
-| `widgets/annotations.dart`, `forms.dart` | 1244 | `src/widgets/annotations.ts`, `forms.ts` | partial — links, text notes, `Outline`, all five geometric annotation widgets with validated border widths, plus `ChoiceField`, `Checkbox`, `FlatButton` and `TextField`; `Signature` is intentionally out of scope with digital signatures |
+| `widgets/annotations.dart`, `forms.dart` | 1244 | `src/widgets/annotations.ts`, `forms.ts` | partial — links, text notes, `Outline`, all five geometric annotation widgets with validated border widths, plus `ChoiceField`, `Checkbox`, `FlatButton` and `TextField`; aligned and editable initial text, single-line and multiline layout, and empty saved password fields (form review); `Signature` is intentionally out of scope with digital signatures |
 | `widgets/barcode.dart` | 298 | `src/widgets/barcode.ts` | done — `Barcode`, `BarcodeWidget`; symbol operations are immutable layout data. The shared decoder preserves valid text after malformed UTF-8 and Code 128 rejects overlong letters (December review) |
 | `widgets/content.dart` | 360 | `src/widgets/content.ts` | done — `Header`, `Paragraph`, `Bullet`, `Watermark`, `Footer`, clickable `TableOfContent`, named destinations and conditional two-pass TOC; `Header` does not split across pages (7.1) |
 | `widgets/placeholders.dart` | 187 | `src/widgets/placeholders.ts` | done — `Placeholder`, vector `PdfLogo`, SVG `FlutterLogo`, deterministic `LoremText` and stable `Lorem` widget |

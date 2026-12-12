@@ -122,6 +122,17 @@ function appearanceFor(
   };
 }
 
+/** Mark the value so an editor can replace its drawing (ISO 32000-1, 12.7.3.3). */
+function textAppearance(
+  context: RenderContext, width: number, height: number, text: Text, rightPadding: number
+): PdfFormAppearance {
+  const appearance = appearanceFor(context, width, height, new Container({
+    padding: { left: 4, right: rightPadding, top: 2, bottom: 2 },
+    child: text
+  }));
+  return { ...appearance, content: `/Tx BMC\n${appearance.content}EMC\n` };
+}
+
 export interface ChoiceFieldOptions {
   readonly name: string;
   readonly items: readonly string[];
@@ -182,10 +193,8 @@ export class ChoiceField extends Widget<FormLayoutData> {
       fontSize: style.fontSize ?? 12,
       textColor: style.color ?? [0, 0, 0],
       appearances: this.value === null ? undefined : {
-        normal: appearanceFor(context, box.width, box.height, new Container({
-          padding: { left: 4, right: 16, top: 2, bottom: 2 },
-          child: new Text(this.value, { style: this.textStyle ?? undefined })
-        }))
+        normal: textAppearance(context, box.width, box.height,
+          new Text(this.value, { style: this.textStyle ?? undefined, softWrap: false }), 16)
       }
     }, box.x, box.y, box.width, box.height);
   }
@@ -393,6 +402,7 @@ export interface TextFieldOptions {
   readonly child?: AnyWidget | null;
   readonly width?: number;
   readonly height?: number;
+  /** Prefilled and default values are omitted when saving a password field. */
   readonly value?: string | null;
   readonly defaultValue?: string | null;
   readonly textStyle?: TextStyle | null;
@@ -440,17 +450,21 @@ export class TextField extends Widget<FormLayoutData> {
   override paint(context: RenderContext, box: PositionedBox<FormLayoutData>): void {
     box.data.childBox.widget.paint(context, { ...box.data.childBox, x: box.x, y: box.y });
     const style = resolvedStyle(context, this.options.textStyle ?? null);
+    const flags = this.options.fieldFlags ?? [];
+    const password = flags.includes('password');
+    const value = password ? null : this.options.value ?? null;
+    const multiline = flags.includes('multiline');
     context.canvas.addFormField({
       kind: 'form',
       fieldType: 'text',
       border: this.options.border,
       name: this.name,
-      value: this.options.value ?? null,
-      defaultValue: this.options.defaultValue ?? null,
+      value,
+      defaultValue: password ? null : this.options.defaultValue ?? null,
       maxLength: this.options.maxLength ?? null,
       alternateName: this.options.alternateName ?? null,
       mappingName: this.options.mappingName ?? null,
-      fieldFlags: fieldFlagsValue(this.options.fieldFlags ?? []),
+      fieldFlags: fieldFlagsValue(flags),
       textAlign: this.options.textAlign ?? null,
       borderColor: this.options.color == null ? null : normalizePaintColor(this.options.color),
       backgroundColor: this.options.backgroundColor == null
@@ -460,14 +474,15 @@ export class TextField extends Widget<FormLayoutData> {
       font: style.font === null ? context.document.font : context.document.resolveFont(style.font),
       fontSize: style.fontSize ?? 12,
       textColor: style.color ?? [0, 0, 0],
-      appearances: this.options.value === null || this.options.value === undefined
-        ? undefined
-        : {
-          normal: appearanceFor(context, box.width, box.height, new Container({
-            padding: { left: 4, right: 4, top: 2, bottom: 2 },
-            child: new Text(this.options.value, { style: this.options.textStyle ?? undefined })
-          }))
-        }
+      appearances: value === null ? undefined : {
+        normal: textAppearance(context, box.width, box.height,
+          new Text(multiline ? value : value.replace(/\r\n|[\r\n\u2028\u2029]/g, ' '), {
+            style: this.options.textStyle ?? undefined,
+            textAlign: this.options.textAlign ?? 'left',
+            softWrap: multiline,
+            overflow: 'clip'
+          }), 4)
+      }
     }, box.x, box.y, box.width, box.height);
   }
 }
