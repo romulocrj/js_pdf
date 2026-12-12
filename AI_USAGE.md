@@ -9,7 +9,7 @@ below.
 
 ## Version scope
 
-This guide describes version 1.0.0: phases 6.1–6.8, 6.10 and 6.12 (released
+This guide covers version 1.0.1, including phases 6.1–6.8, 6.10 and 6.12 (released
 in 0.2.0), directional layout (6.9), PDF/A output (6.11) and the phase-7 fixes.
 Additions marked *1.0.0* are not in 0.2.0 or earlier; check the installed
 package version and declarations before using them. From 1.0.0 the exports of
@@ -33,9 +33,9 @@ Use the specifier that matches the host, and do not mix them up:
 | Node, or any bundler | `import * as pw from '@romulocrj/js_pdf';` |
 | Minified build | `import * as pw from '@romulocrj/js_pdf/min';` |
 | Browser importmap | whatever the importmap maps — the examples map `@romulocrj/js_pdf` |
-| Browser, no install | `import * as pw from 'https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.0/dist/js_pdf.min.mjs';` |
-| ClearScript | the module file resolved from `SearchPath` or customLoader with `import * as pw from 'https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.0/dist/js_pdf.min.mjs';` |
-| Deno | `import * as pw from 'https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.0/dist/js_pdf.min.mjs';` |
+| Browser, no install | `import * as pw from 'https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.1/dist/js_pdf.min.mjs';` |
+| ClearScript | the module file resolved from `SearchPath` or customLoader with `import * as pw from 'https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.1/dist/js_pdf.min.mjs';` |
+| Deno | `import * as pw from 'https://cdn.jsdelivr.net/npm/@romulocrj/js_pdf@1.0.1/dist/js_pdf.min.mjs';` |
 
 A bare `'js_pdf'` only resolves where a host maps it. For an installed package
 it is always the scoped name.

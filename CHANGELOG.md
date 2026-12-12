@@ -9,18 +9,26 @@ Version numbers below 1.0.0 do not guarantee a stable public API.
 
 ## Unreleased
 
+## [1.0.1] - 2026-12-12
+
 ### Fixed
 
 - Compact text and choice fields fit the initial text within the field height
   and use the same font size for editing. Widgets sharing a name reject
   conflicting field types, current values or reset values before adding the page.
+  Adding a second widget after saving keeps the shared field entries on its parent.
 - Password fields open empty. Serialization omits prefilled values, reset
   values and supplied appearances for these fields. Widgets sharing a field
   name must agree on password protection.
 - Initial text in a form follows its horizontal alignment and multiline flag.
   Text fields and combo boxes mark the replaceable portion of their appearance
   for editors and preserve explicitly empty string values.
-
+- URL actions percent-encode Unicode characters and preserve existing escapes.
+  Bookmarks follow transformed headings and preserve sibling relationships when
+  heading levels start above zero or skip a level.
+- Selection bounds include the stroke width of ink, polygon and polyline
+  annotations. Rotated form controls preserve the orientation of their text
+  and interaction states, including quarter turns when editing.
 - `TableHelper.fromTextArray` honours `tableDirection` for column order
   and header text, including repeated headers. Aligned widgets within cells
   retain their measured width.
@@ -140,9 +148,9 @@ plus several of the port's own. Upstream defects are listed in
   tight width change layout. One-colour gradients are flat fills.
 - Progress indicators on an unbounded axis without a fallback size throw a
   `RangeError` instead of writing a broken PDF.
-- The minified bundle is smaller: the Material palette, PDF417 codewords and
-  Type1 widths are packed into strings: 449,820 bytes against 450,928 in 0.2.0
-  (−0.25%), including PDF/A; gzip grows 6.15%. See
+- Packing the Material palette, PDF417 codewords and Type1 font widths brought
+  the final minified bundle to 450,154 bytes, down 0.17% from 450,928 bytes in
+  0.2.0. The gzipped bundle grew 6.26%. See
   [BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md).
 - Under `textDirection: 'rtl'`, tables run right to left; pass
   `textDirection: 'ltr'` to keep a table's column order. `PositionedDirectional`
@@ -265,6 +273,7 @@ were never published to npm. They are recorded here for provenance only.
 - Third-party font licenses and notices added for the bundled example
   resources.
 
+[1.0.1]: https://github.com/romulocrj/js_pdf/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/romulocrj/js_pdf/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/romulocrj/js_pdf/compare/v0.1.6...v0.2.0
 [0.1.6]: https://github.com/romulocrj/js_pdf/releases/tag/v0.1.6
