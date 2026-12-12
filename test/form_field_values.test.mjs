@@ -121,3 +121,68 @@ test('a rejected password conflict leaves the previous pages usable', () => {
   assert.match(pdf, /\/Type \/Pages \/Count 2\b/);
   assert.doesNotMatch(pdf, /sample/);
 });
+
+test('compact text and choice fields keep the font ascent and descent inside the appearance clip', () => {
+  const value = 'Hgpy';
+  for (const height of [undefined, 8, 24]) {
+    const pdf = render(new Pdf.TextField({ name: 'label', value, height }),
+      new Pdf.ChoiceField({ name: 'choice', items: [value], value, height }));
+    for (const name of ['label', 'choice']) {
+      const stream = appearance(pdf, name);
+      const [, size, baseline] = /\/F\d+ ([\d.]+) Tf .*? 1 0 0 1 [\d.]+ ([-\d.]+) Tm \(Hgpy\)/.exec(stream);
+      const clip = /[\d.]+ ([-\d.]+) [\d.]+ ([\d.]+) re\s+W n/.exec(stream);
+      const bottom = clip ? Number(clip[1]) : 0;
+      const top = clip ? bottom + Number(clip[2]) : height ?? 13;
+      const font = Pdf.PdfType1Font.helvetica();
+      assert.ok(+baseline + font.descent * +size >= bottom - 0.001, name + ' descenders');
+      assert.ok(+baseline + font.ascent * +size <= top + 0.001, name + ' ascenders');
+      assert.ok(widget(pdf, name).includes(size + ' Tf'), 'editor and preview use the same size');
+      if (height === 24) assert.equal(+size, 12);
+    }
+  }
+});
+
+test('same-name controls reject incompatible types or values in either order', () => {
+  const text = value => new Pdf.TextField({ name: 'shared', value });
+  const check = value => new Pdf.Checkbox({ name: 'shared', value });
+  for (const [a, b, error] of [
+    [text('ABC'), check(true), /shared.*type/i],
+    [check(true), check(false), /shared.*value/i],
+    [text('one'), text('two'), /shared.*value/i],
+    [text(undefined), text('one'), /shared.*value/i],
+    [text(''), text(undefined), /shared.*value/i]
+  ]) {
+    assert.throws(() => render(a, b), error);
+    assert.throws(() => render(b, a), error);
+  }
+});
+
+test('repeated checkbox widgets keep matching page states and share one field', () => {
+  for (const value of [false, true]) {
+    const state = value ? 'Yes' : 'Off';
+    const pdf = render(...[12, 18].map(width => new Pdf.Checkbox({ name: 'repeat', value, width })));
+    assert.equal((pdf.match(/\/T \(repeat\)/g) ?? []).length, 1);
+    assert.equal((pdf.match(new RegExp('/AS /' + state + '\\b', 'g')) ?? []).length, 2);
+    if (value) assert.match(pdf, /\/V \/Yes\b/);
+  }
+});
+
+test('a shared field stays consistent when appending after a save and retrying a rejected page', () => {
+  const doc = new PdfDocument({});
+  const append = (value, defaultValue) => doc.addPage(Pdf.PageFormat.A4, '', undefined, undefined,
+    undefined, undefined, undefined, [{ kind: 'form', name: 'reference', fieldType: 'text', value,
+      defaultValue, rect: { x: 10, y: 20, width: 100, height: 20 } }]);
+  append('one', 'original');
+  const before = doc.save();
+  assert.throws(() => append('two', 'original'), /reference.*value/i);
+  assert.throws(() => append('one', 'other'), /reference.*value/i);
+  assert.deepEqual(doc.save(), before);
+  append('one', 'original');
+  const pdf = latin1(doc.save());
+  assert.equal((pdf.match(/\/T \(reference\)/g) ?? []).length, 1);
+  assert.equal((pdf.match(/\/V \(one\)/g) ?? []).length, 1);
+  assert.equal((pdf.match(/\/DV \(original\)/g) ?? []).length, 1);
+  const widgets = pdf.split('\n').filter(line => line.includes('/Subtype /Widget'));
+  assert.equal(widgets.length, 2);
+  for (const entry of widgets) assert.match(entry, /\/Parent \d+ 0 R/);
+});

@@ -19304,21 +19304,30 @@ class PdfDocument {
       rollover: appearances.rollover === undefined ? undefined : this.formAppearanceObject(appearances.rollover, matrix)
     };
   }
-  checkPasswordFields(annotations) {
+  checkFormFields(annotations) {
     const onPage = new Map;
     for (const field of annotations) {
       if (field.kind !== "form") continue;
-      const password = isPasswordField(field);
-      const previous = this.formFieldKids.get(field.name)?.[0];
-      const expected = previous === undefined ? onPage.get(field.name) : isPasswordField(previous.annotation);
-      if (expected !== undefined && expected !== password) {
-        throw new RangeError(`Form field ${field.name} has inconsistent password flags`);
+      const previous = onPage.get(field.name) ?? this.formFieldKids.get(field.name)?.[0]?.annotation;
+      if (previous?.kind === "form") {
+        if (field.fieldType !== previous.fieldType) {
+          throw new RangeError(`Form field ${field.name} has inconsistent field types`);
+        }
+        if (isPasswordField(previous) !== isPasswordField(field)) {
+          throw new RangeError(`Form field ${field.name} has inconsistent password flags`);
+        }
+        if (!isPasswordField(field)) {
+          const unset = field.fieldType === "checkbox" ? "/Off" : null;
+          if ((previous.value ?? unset) !== (field.value ?? unset) || (previous.defaultValue ?? unset) !== (field.defaultValue ?? unset)) {
+            throw new RangeError(`Form field ${field.name} has inconsistent current or default values`);
+          }
+        }
       }
-      onPage.set(field.name, password);
+      onPage.set(field.name, field);
     }
   }
   addPage(format, content, fonts = new Map, graphicStates = new Map, patterns = new Map, shadings = new Map, images = new Map, annotations = [], forms = new Map) {
-    if (annotations.length > 0) this.checkPasswordFields(annotations);
+    if (annotations.length > 0) this.checkFormFields(annotations);
     const resources = [];
     for (const [font, name] of fonts) {
       resources.push([ name, this.fontObject(font) ]);
@@ -19400,6 +19409,9 @@ class PdfDocument {
     let parent = first.parent;
     if (parent === null) {
       parent = new PdfObject(this, new PdfDict([ [ "/T", new PdfString(name) ] ]));
+      for (const key of [ "/T", "/FT", "/Ff", "/TU", "/TM", "/MaxLen", "/Q", "/Opt", "/V", "/DV", "/DA" ]) {
+        first.params.values.delete(key);
+      }
       first.parent = parent;
       this.catalog.formFields[this.catalog.formFields.indexOf(first)] = parent;
     }
@@ -21254,11 +21266,7 @@ function requireName(name) {
   return result;
 }
 
-function resolvedStyle(context, style) {
-  return context.theme.defaultTextStyle.merge(style);
-}
-
-function appearanceFor(context, width, height, child) {
+function captureAppearance(context, width, height, paint) {
   const canvas = new PdfCanvas(height, {
     colorAlpha: context.canvas.colorAlpha
   });
@@ -21270,15 +21278,7 @@ function appearanceFor(context, width, height, child) {
       height
     }
   };
-  const childBox = child.layout(scoped, BoxConstraints.tight({
-    width,
-    height
-  }));
-  childBox.widget.paint(scoped, {
-    ...childBox,
-    x: 0,
-    y: 0
-  });
+  paint(scoped);
   return {
     width,
     height,
@@ -21292,19 +21292,64 @@ function appearanceFor(context, width, height, child) {
   };
 }
 
-function textAppearance(context, width, height, text, rightPadding) {
-  const appearance = appearanceFor(context, width, height, new Container({
-    padding: {
-      left: 4,
-      right: rightPadding,
-      top: 2,
-      bottom: 2
-    },
-    child: text
-  }));
+function appearanceFor(context, width, height, child) {
+  return captureAppearance(context, width, height, scoped => {
+    const box = child.layout(scoped, BoxConstraints.tight({
+      width,
+      height
+    }));
+    box.widget.paint(scoped, {
+      ...box,
+      x: 0,
+      y: 0
+    });
+  });
+}
+
+function fieldText(context, width, height, value, textStyle, rightPadding, align, multiline) {
+  const style = context.theme.defaultTextStyle.merge(textStyle);
+  const font = style.font === null ? context.document.font : context.document.resolveFont(style.font);
+  const requested = style.fontSize ?? 12;
+  const extent = font.ascent - font.descent;
+  const fontSize = extent > 0 ? Math.min(requested, height / extent) : requested;
+  const attributes = {
+    font,
+    fontSize,
+    textColor: style.color ?? [ 0, 0, 0 ]
+  };
+  if (value === null) return attributes;
+  const normal = captureAppearance(context, width, height, scoped => {
+    const {canvas} = scoped;
+    const contentWidth = Math.max(0, width - 4 - rightPadding);
+    const padding = Math.max(0, Math.min(2, (height - extent * fontSize) / 2));
+    const baseline = Math.min(height - padding + font.descent * fontSize, Math.max(padding + font.ascent * fontSize, 2 + fontSize));
+    const text = new Text(multiline ? value : value.replace(/\r\n|[\r\n\u2028\u2029]/g, " "), {
+      style: textStyle ?? undefined,
+      fontSize,
+      textAlign: align,
+      softWrap: multiline,
+      overflow: "visible"
+    });
+    const box = text.layout(scoped, BoxConstraints.tightFor({
+      width: contentWidth
+    }));
+    canvas.push("/Tx BMC");
+    canvas.saveContext();
+    canvas.drawRect(4, padding, contentWidth, height - 2 * padding);
+    canvas.clipPath();
+    text.paint(scoped, {
+      ...box,
+      x: 4,
+      y: baseline - fontSize
+    });
+    canvas.restoreContext();
+    canvas.push("EMC");
+  });
   return {
-    ...appearance,
-    content: `/Tx BMC\n${appearance.content}EMC\n`
+    ...attributes,
+    appearances: {
+      normal
+    }
   };
 }
 
@@ -21353,7 +21398,6 @@ class ChoiceField extends Widget {
       x: box.x,
       y: box.y
     });
-    const style = resolvedStyle(context, this.textStyle);
     context.canvas.addFormField({
       kind: "form",
       fieldType: "choice",
@@ -21361,15 +21405,7 @@ class ChoiceField extends Widget {
       items: this.items,
       value: this.value,
       fieldFlags: fieldFlagsValue([ "combo" ]),
-      font: style.font === null ? context.document.font : context.document.resolveFont(style.font),
-      fontSize: style.fontSize ?? 12,
-      textColor: style.color ?? [ 0, 0, 0 ],
-      appearances: this.value === null ? undefined : {
-        normal: textAppearance(context, box.width, box.height, new Text(this.value, {
-          style: this.textStyle ?? undefined,
-          softWrap: false
-        }), 16)
-      }
+      ...fieldText(context, box.width, box.height, this.value, this.textStyle, 16, undefined, false)
     }, box.x, box.y, box.width, box.height);
   }
 }
@@ -21552,7 +21588,6 @@ class TextField extends Widget {
       x: box.x,
       y: box.y
     });
-    const style = resolvedStyle(context, this.options.textStyle ?? null);
     const flags = this.options.fieldFlags ?? [];
     const password = flags.includes("password");
     const value = password ? null : this.options.value ?? null;
@@ -21572,17 +21607,7 @@ class TextField extends Widget {
       borderColor: this.options.color == null ? null : normalizePaintColor(this.options.color),
       backgroundColor: this.options.backgroundColor == null ? null : normalizePaintColor(this.options.backgroundColor),
       highlighting: this.options.highlighting ?? null,
-      font: style.font === null ? context.document.font : context.document.resolveFont(style.font),
-      fontSize: style.fontSize ?? 12,
-      textColor: style.color ?? [ 0, 0, 0 ],
-      appearances: value === null ? undefined : {
-        normal: textAppearance(context, box.width, box.height, new Text(multiline ? value : value.replace(/\r\n|[\r\n\u2028\u2029]/g, " "), {
-          style: this.options.textStyle ?? undefined,
-          textAlign: this.options.textAlign ?? "left",
-          softWrap: multiline,
-          overflow: "clip"
-        }), 4)
-      }
+      ...fieldText(context, box.width, box.height, value, this.options.textStyle ?? null, 4, this.options.textAlign ?? "left", multiline)
     }, box.x, box.y, box.width, box.height);
   }
 }
