@@ -10,6 +10,7 @@ import * as Pdf from '../src/index.ts';
 import { Barcode2DMatrix } from '../src/barcode/barcode_2d.ts';
 import { BarcodePDF417 } from '../src/barcode/pdf417.ts';
 import { BarcodeQR } from '../src/barcode/qrcode.ts';
+import { utf8Decode } from '../src/base/utf8.ts';
 import { latin1 } from "./support/pdf-text.mjs";
 
 
@@ -125,4 +126,23 @@ test('BarcodeWidget keeps generated operations in immutable layout data', () => 
   assert.deepEqual([first.width, first.height], [100, 20]);
   assert.equal(firstElements.length, secondElements.length);
   assert.notEqual(firstElements, secondElements);
+});
+
+test('Code 128 rejects an overlong UTF-8 encoding of a printable letter', () => {
+  const barcode = Pdf.Barcode.code128();
+  assert.ok(barcode.isValidBytes(Uint8Array.of(0x41)));
+  const invalid = Uint8Array.of(0xc1, 0x81);
+  assert.equal(barcode.isValidBytes(invalid), false);
+  assert.throws(() => barcode.makeBytes(invalid, { width: 80, height: 20 }));
+});
+
+test('the barcode UTF-8 decoder replaces malformed subsequences and preserves the following text', () => {
+  for (const input of [
+    [0xf0, 0x9f, 0x98, 0x80], [0xe0, 0xa0, 0x80], [0xf4, 0x8f, 0xbf, 0xbf],
+    [0xe0, 0x80, 0x81], [0xed, 0xa0, 0x80], [0xf4, 0x90, 0x80, 0x80],
+    [0xe2, 0x82, 0x41], [0xe2, 0x41], [0xf0, 0x90, 0x80], [0xc0, 0xaf, 0x41]
+  ]) {
+    const bytes = Uint8Array.from(input);
+    assert.equal(utf8Decode(bytes), Buffer.from(bytes).toString('utf8'), bytes.toString());
+  }
 });

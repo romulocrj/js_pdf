@@ -2,13 +2,16 @@
 
 Coverage of `DavBfr/dart_pdf` (`pdf/lib/`) by this port.
 
-**Last updated:** 2026-11-10
+**Last updated:** 2026-12-11
 **Upstream reference:** historical `pdf/lib/` inventory — 136 Dart files, ~31,800 lines
-**Latest audit:** `DavBfr/dart_pdf@277b367` (2026-11-10), master plus the open
-pull requests filed since `b97c4a63dc` (chiefly #1980); this is an audit
-reference, not a claim that all changes through that revision are ported.
+**Latest audit:** 2026-12-11, upstream master still at `277b367`. Issues
+[#2032](https://github.com/DavBfr/dart_pdf/issues/2032) and
+[#2036](https://github.com/DavBfr/dart_pdf/issues/2036) concern Flutter printing.
+PRs [#2033](https://github.com/DavBfr/dart_pdf/pull/2033) and
+[#2038](https://github.com/DavBfr/dart_pdf/pull/2038) affect tables and attachments.
+The December corrections listed below are on the review branch.
 Image DPI fixes incorporate `e2e3974f32`, `94e93729fc` and `b9b34aebf9`.
-**Ported:** 157 `.ts` files, 40,357 lines (TypeScript)
+**Ported:** 157 `.ts` files, 40,345 lines (TypeScript)
 
 **Phase-6 status:** phases 6.1–6.8, 6.10 and 6.12 are merged (PRs #5–#12).
 Phase 6.9 (directional geometry and RTL layout) is in 1.0.0; baseline
@@ -20,10 +23,10 @@ production output still needs validation.
 
 **1.0.0:** phases 7.0–7.7 fix the
 defects found in the 2026-11-10 audit and pack three static tables. The rows
-below describe 1.0.0; per-defect details are in
+also cover the December review branch. Per-defect details are in
 [ORIGINAL-ISSUES.md](../ORIGINAL-ISSUES.md) and the CHANGELOG.
 
-**PR #15 review follow-up (on `release/1.0`, not yet merged):** colour alpha
+**PR #15 review follow-up (merged in 1.0.0):** colour alpha
 no longer leaks into images, patterns, direct shadings or reusable forms;
 nested SVG tspans compose their opacity; `Text`/`RichText` and `Flex` margins
 resolve directional sides during layout and painting. Seven regression tests
@@ -46,12 +49,12 @@ table. Run `npm run examples`; current state, from
 | Example | Status | Missing APIs | Unlocks at |
 |---|---|---:|---|
 | `hello-world` | ✅ generated (788 bytes) | 0 | — |
-| `calendar` | ✅ generated (10,462 bytes) | 0 | 3.6 |
+| `calendar` | ✅ generated (22,766 bytes) | 0 | 3.6 |
 | `certificate` | ✅ generated (44,244 bytes) | 0 | 3.9 |
-| `report` | ✅ generated (20,729 bytes) | 0 | 5.1 |
-| `invoice` | ✅ generated (40,478 bytes) | 0 | 5.2 |
+| `report` | ✅ generated (20,734 bytes) | 0 | 5.1 |
+| `invoice` | ✅ generated (40,484 bytes) | 0 | 5.2 |
 | `document` | ✅ generated (42,388 bytes) | 0 | 5.3 |
-| `server` | ✅ generated (38,763 bytes) | 0 | 5.3 |
+| `server` | ✅ generated (38,775 bytes) | 0 | 5.3 |
 | `resume` | ✅ generated (61,126 bytes) | 0 | 5.5 |
 
 **8 of 8**, with the missing-API total down from 124 to 0 — phase 1.4 cleared
@@ -91,14 +94,14 @@ each one.
 | Upstream | Lines | Port | Status |
 |---|---:|---|---|
 | `format/num.dart` | 96 | `src/pdf/format/num.ts` | done — `PdfNum`, `PdfNumList`; 4-decimal precision vs. upstream's 5; never writes non-finite or exponent numbers (7.1) |
-| `format/string.dart` | 204 | `src/pdf/format/string.ts` | done — `PdfString`, WinAnsi literals, UTF-16BE text strings, UTC PDF dates and hex strings for CIDs; text-string literals only for PDFDocEncoding-safe text, UTF-16BE otherwise (7.1) |
+| `format/string.dart` | 204 | `src/pdf/format/string.ts` | done — `PdfString`, WinAnsi literals, UTF-16BE text strings, UTC PDF dates and hex strings for CIDs; text-string literals only for PDFDocEncoding-safe text, UTF-16BE otherwise (7.1), including byte-order marker prefixes (December review) |
 | `format/stream.dart` | 83 | `src/pdf/format/stream.ts` | done — public growable `PdfStream`, overridable output destinations, bounded patches and used-byte stream copies |
 | `format/base.dart` | 50 | `src/pdf/format/base.ts` | done — `PdfDataType`; `output(stream)` only, no settings or indent |
 | `format/object_base.dart` | 118 | `src/pdf/format/object_base.ts` | partial — `PdfObjectBase`, `ref()`, `prepare()`, `PdfSettings.compress`; no encrypt callback, no version selector |
 | `format/dict.dart` | 135 | `src/pdf/format/dict.ts` | partial — `PdfDict`, insertion-ordered, recursive `merge`; no type parameter |
 | `format/array.dart` | 126 | `src/pdf/format/array.ts` | partial — `PdfArray`, `fromNum`, `fromObjects`; `fromColor` for RGB/gray/CMYK and stable `uniq` |
 | `format/dict_stream.dart` | 98 | `src/pdf/format/dict_stream.ts` | partial — repeatable `PdfDictStream` output with derived `/Length`, `/FlateDecode` kept only when smaller; an end-of-line before every `endstream` under PDF/A (6.11); no Ascii85, no encryption |
-| `format/name.dart` | 63 | `src/pdf/format/name.ts` | done — also escapes `)`, which upstream misses; escapes UTF-8 bytes (7.1) |
+| `format/name.dart` | 63 | `src/pdf/format/name.ts` | done — escapes delimiters including parentheses, braces and percent; escapes UTF-8 bytes (7.1) |
 | `format/indirect.dart` | 44 | `src/pdf/format/indirect.ts` | done — `PdfIndirect` |
 | `format/bool.dart`, `null_value.dart` | 78 | `src/pdf/format/bool.ts`, `null_value.ts` | done |
 | `format/xref.dart` | 406 | `src/pdf/format/xref.ts` | partial — classic xref table; the trailer `/ID` is written under PDF/A only (6.11); no xref streams, no incremental update |
@@ -137,7 +140,7 @@ on: an object registers itself with the document, hands out references through
 | `obj/object_stream.dart` | 51 | `src/pdf/obj/object_stream.ts` | partial — per-stream `compress` flag honouring the document setting; no Ascii85 flag |
 | `obj/catalog.dart` | 178 | `src/pdf/obj/catalog.ts` | partial — pages, names (destinations and PDF/A-3 `/EmbeddedFiles`), outlines, XML metadata, page labels, `/AcroForm`, PDF/A `/OutputIntents` and `/AF` (6.11); no signature `/Perms` or `/DSS` |
 | `obj/page_list.dart` | 46 | `src/pdf/obj/page_list.ts` | done — flat page tree |
-| `obj/page.dart` | 164 | `src/pdf/obj/page.ts` | partial — `/Resources` inherited from `PdfGraphicStream`, link, geometric and form `/Annots`; no `/Rotate` |
+| `obj/page.dart` | 164 | `src/pdf/obj/page.ts` | partial — `/Resources` inherited from `PdfGraphicStream`, empty resource dictionary for pages without resources (December review), link, geometric and form `/Annots`; no `/Rotate` |
 | `obj/info.dart` | 69 | `src/pdf/obj/info.ts` | done — title, author, subject, keywords, creator, upstream-style producer attribution and UTC `/CreationDate`; caller `creationDate`, and `/ModDate` under PDF/A (6.11) |
 | `obj/array.dart` | 30 | — | — |
 | `obj/type1_font.dart`, `font.dart` | 397 | `src/pdf/font/font.ts`, `src/pdf/font/type1_fonts.ts` | partial — `PdfFont` seam and all 14 standard Type1 fonts; `resourceDict(registry)` returns a `PdfDict` and may create the objects it references; WinAnsi-aware `isRuneSupported` (7.2) |
@@ -154,7 +157,7 @@ on: an object registers itself with the document, hands out references through
 | `obj/pdfa/pdfa_color_profile.dart` | 46 | `src/pdf/obj/pdfa/pdfa_color_profile.ts` | done — ICC `/DestOutputProfile` with `/N` from the header (upstream: always 3), header and tag-table validation, `/GTS_PDFA1` output intent naming the caller's condition (6.11) |
 | `obj/pdfa/pdfa_rdf.dart`, `pdfa_date_format.dart` | 86 | `src/pdf/obj/pdfa/pdfa_rdf.ts`, `pdfa_date_format.ts` | done — the XMP packet as a string; escaped values and omitted unset fields (#1980); port `part`, `conformance` and `modificationDate`; UTC dates (6.11) |
 | `obj/pdfa/pdfa_facturx_rdf.dart` | 64 | `src/pdf/obj/pdfa/pdfa_facturx_rdf.ts` | done — Factur-X properties and their PDF/A extension schema, values escaped (6.11) |
-| `obj/pdfa/pdfa_attached_files.dart` | 146 | `src/pdf/obj/pdfa/pdfa_attached_files.ts` | done — embedded files with byte `/Params /Size`, a sorted and escaped name tree, caller-ordered `/AF` (#1980), MIME `/Subtype`, `/AFRelationship`, `/Desc` and UTC `/ModDate`; string or byte payloads (6.11) |
+| `obj/pdfa/pdfa_attached_files.dart` | 146 | `src/pdf/obj/pdfa/pdfa_attached_files.ts` | done — embedded files with byte `/Params /Size`, a sorted and escaped name tree, caller-ordered `/AF` (#1980), MIME `/Subtype`, `/AFRelationship`, `/Desc` and UTC `/ModDate`; string or byte payloads (6.11), shared `/EF` references for `/F` and `/UF` (December review) |
 
 ## `src/pdf/font/` — font subsystem
 
@@ -205,7 +208,7 @@ both the grammar and the shape factories landed in phase 2.5.
 | `widgets/document.dart` | 153 | `src/widgets/document.ts` | partial — synchronous `save()`/`write(output)`, metadata/XMP, page labels, theme and per-document font cache; loading is out of scope; `colorAlpha`; TOC replay until page numbers settle (7.1, 7.5); `creationDate` and the validated `pdfa` option (6.11) |
 | `widgets/shape.dart`, `svg.dart` | 400 | `src/widgets/shape.ts`, `src/widgets/svg.ts` | partial — `Circle`, `Rectangle`, two-point open `Polygon`/polyline, `InkList`, validated stroke widths and imperative `Vector`; public `SvgImage` with all `BoxFit` modes, alignment, clipping, colour filter, custom font lookup, text and embedded raster content |
 | `widgets/basic.dart` | 1090 | `src/widgets/basic.ts` | done — all upstream public classes, including tight `SizedBox`, `ConstrainedBox`, minimum-preserving `LimitedBox` and aligned `OverflowBox`; dividers paint the equivalent rule directly; `Transform.rotateBox` against rotated constraints (7.6) |
-| `widgets/table.dart`, `table_helper.dart` | 834 | `src/widgets/table.ts`, `table_helper.ts` | partial — fixed/flex/intrinsic/fraction tracks, alignment, decorations, borders, `TableHelper`, page spanning and repeatable headers; linear MultiPage pagination, min-content column floors, unbounded intrinsic columns (7.6, 7.7); RTL columns and `textDirection` (6.9) |
+| `widgets/table.dart`, `table_helper.dart` | 834 | `src/widgets/table.ts`, `table_helper.ts` | partial — fixed/flex/intrinsic/fraction tracks, alignment, decorations, borders, `TableHelper`, page spanning and repeatable headers; linear MultiPage pagination, min-content column floors, unbounded intrinsic columns (7.6, 7.7); RTL columns and `textDirection` (6.9), helper direction overrides and alignment of narrow widgets (December review) |
 | `widgets/theme.dart`, `font.dart` | 461 | `src/widgets/theme.ts`, `src/widgets/font.ts` | partial — `Font`, `ThemeData`, `Theme`, `DefaultTextStyle.merge` and `iconTheme` |
 | `widgets/image.dart`, `image_provider.dart` | 423 | `src/widgets/image.ts`, `src/widgets/image_provider.ts` | partial — `Image`, SVG path-data `Shape`, all seven `BoxFit` modes, alignment, lazy PNG/JPEG decode, DPI downsampling without upscaling, rotated-axis conversion, quality-90 JPEG re-encoding without source EXIF, `ImageProvider`, `ImageProxy`, `MemoryImage`, `RawImage`; bytes are caller-supplied |
 | `widgets/border_radius.dart` | 466 | `src/widgets/border_radius.ts` | done — physical/directional circular or elliptical radii, with oversized radii scaled to a valid path |
@@ -213,7 +216,7 @@ both the grammar and the shape factories landed in phase 2.5.
 | `widgets/clip.dart` | 134 | `src/widgets/clip.ts` | done — rectangular, scaled rounded-rectangle and elliptical clip scopes over immutable child layout |
 | `widgets/chart/*.dart` | 1989 | `src/widgets/chart/*.ts` | partial — complete chart rendering through `Chart`, `CartesianGrid`, `PieGrid`, `RadialGrid`, `FixedAxis`, `ChartLegend`, `PointDataSet`, `BarDataSet`, `LineDataSet` and `PieDataSet`, including caller-supplied pie legend widgets and full-circle rounding tolerance; the upstream `ChartValue` base and deprecated `LineChartValue` alias are public; vertical axis reserves label height (7.6) |
 | `widgets/annotations.dart`, `forms.dart` | 1244 | `src/widgets/annotations.ts`, `forms.ts` | partial — links, text notes, `Outline`, all five geometric annotation widgets with validated border widths, plus `ChoiceField`, `Checkbox`, `FlatButton` and `TextField`; `Signature` is intentionally out of scope with digital signatures |
-| `widgets/barcode.dart` | 298 | `src/widgets/barcode.ts` | done — `Barcode`, `BarcodeWidget`; symbol operations are immutable layout data |
+| `widgets/barcode.dart` | 298 | `src/widgets/barcode.ts` | done — `Barcode`, `BarcodeWidget`; symbol operations are immutable layout data. The shared decoder preserves valid text after malformed UTF-8 and Code 128 rejects overlong letters (December review) |
 | `widgets/content.dart` | 360 | `src/widgets/content.ts` | done — `Header`, `Paragraph`, `Bullet`, `Watermark`, `Footer`, clickable `TableOfContent`, named destinations and conditional two-pass TOC; `Header` does not split across pages (7.1) |
 | `widgets/placeholders.dart` | 187 | `src/widgets/placeholders.ts` | done — `Placeholder`, vector `PdfLogo`, SVG `FlutterLogo`, deterministic `LoremText` and stable `Lorem` widget |
 | `widgets/icon.dart` | 146 | `src/widgets/icon.ts` | done — `Icon`, `IconData`, `IconThemeData`, themed size/color/opacity and RTL mirroring over a caller-supplied font |

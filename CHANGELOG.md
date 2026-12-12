@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Version numbers below 1.0.0 do not guarantee a stable public API.
 
+## Unreleased
+
+### Fixed
+
+- `TableHelper.fromTextArray` honours `tableDirection` for column order
+  and header text, including repeated headers. Aligned widgets within cells
+  retain their measured width.
+- Readers can distinguish Latin-1 text beginning with `þÿ`, `ÿþ` or `ï»¿`
+  from a Unicode byte-order marker in metadata and attachment names.
+- PDF names escape percent signs and braces. Pages without resource references
+  supply an empty resource dictionary when none is inherited.
+- PDF/A-3 attachment specifications expose the same embedded stream under
+  both `/EF /F` and `/EF /UF`.
+- The UTF-8 decoder used by text-based barcodes replaces malformed subsequences
+  and preserves following text. Code 128 rejects overlong encodings of letters.
+
 ## [1.0.0] - 2026-11-10
 
 **First stable release.** From 1.0.0 the public API — the exports of the

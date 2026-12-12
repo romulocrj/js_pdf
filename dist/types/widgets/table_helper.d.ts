@@ -39,9 +39,9 @@ export interface TableTextArrayOptions {
     readonly headerCellDecoration?: TableDecorationInput | null;
     readonly rowDecoration?: TableDecorationInput | null;
     readonly oddRowDecoration?: TableDecorationInput | null;
-    /** The `textDirection` of the header cells' text. */
+    /** Direction of header text; defaults to the table direction. */
     readonly headerDirection?: TextDirection | null;
-    /** The `textDirection` of the body cells' text. */
+    /** Direction of the columns and cell text; defaults to the ambient direction. */
     readonly tableDirection?: TextDirection | null;
     readonly cellBuilder?: OnCell | null;
     readonly textStyleBuilder?: OnCellTextStyle | null;

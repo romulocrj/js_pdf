@@ -329,3 +329,12 @@ test('X3: a Header at a page break moves whole and registers one outline', () =>
   assert.ok(moved, 'one heading moved to page two');
   assert.equal(destinationPages(pdf).get(moved.anchor), 2);
 });
+
+test('metadata starting with bytes that readers recognize as a BOM round-trips as text', () => {
+  for (const prefix of ['þÿ', 'ÿþ', 'ï»¿']) {
+    const title = prefix + 'AB';
+    const pdf = source(Pdf.createPdf({ title }, () => new Pdf.Page({ build: () => new Pdf.Text('A') })));
+    assert.ok(pdf.includes('/Title ' + utf16(title)), title);
+  }
+  assert.equal(write(new PdfString('Aþÿ')), '(A\\376\\377)');
+});

@@ -4,7 +4,7 @@ Ordered plan for the port dart_pdf-master. Current coverage is in
 [PORTING-STATUS.md](PORTING-STATUS.md); conventions are in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Last updated:** 2026-11-10
+**Last updated:** 2026-12-11
 
 
 **Important** if you find an issue in the original code, correct it in the port and document it in [ORIGINAL-ISSUES.md](../ORIGINAL-ISSUES.md) with brief instructions for reproducing and correcting it.
@@ -256,7 +256,7 @@ The remaining notes were reclassified explicitly as upstream parity,
 compatibility behaviour, serialization choices, deliberate divergences,
 runtime scope or format limits; no unresolved port-gap marker remains.
 
-**PR #15 review — on `release/1.0`, not yet merged.** Corrected colour-alpha
+**PR #15 review — merged in 1.0.0.** Corrected colour-alpha
 leaks into images, gradients, direct shadings and forms, ignored nested tspan
 opacity, and dropped directional margins on text and flex widgets. Seven
 regression tests cover paint operators, state restoration, wrapping and
@@ -268,21 +268,24 @@ packed static tables; phase 6.9 adds directional layout and phase 6.11 PDF/A
 output. See [Phase 7](#phase-7--100-upstream-audit-fixes) and
 [6.11](#611-pdfa--output-intent-xmp-id-and-attachments) below.
 
+**2026-12-11 audit (on the review branch).** Helper tables honour an explicit
+column direction across page breaks and align narrow children. PDF text strings
+preserve leading byte-order marker lookalikes, PDF names escape all delimiters,
+and pages with no resource references carry an empty resource dictionary.
+PDF/A-3 attachment specifications map both file-name entries to the embedded
+stream. The shared UTF-8 decoder preserves text after malformed sequences and
+Code 128 rejects overlong encodings of printable letters.
+The regenerated Factur-X example passed veraPDF 1.30.4 under profile 3b.
+
+**Example gate:** all eight upstream examples generate. The last page of the
+[directional layout example](../examples/directional-layout-phase-6.9.mjs)
+shows an explicit LTR table on an RTL page.
+
 ## Next step
 
-> **Next: publish 1.0.0, then post-1.0 work.**
-> Phases 7.0–7.7, 6.9 and 6.11 are prepared as version 1.0.0 in a single
-> release PR from `release/1.0`, at the user's request. Its review follow-up
-> fixes colour-alpha isolation, tspan opacity and directional text/flex
-> margins; these remain on the branch for approval. After it merges: tag
-> `v1.0.0` on `main` and run `npm publish` (`prepublishOnly` runs `verify`); the
-> CDN links in README, AI_USAGE and the gallery already pin `1.0.0`. The
-> minified bundle is 450,154 bytes, 0.17% smaller than 0.2.0 (see
-> [BUNDLE-SIZE.md](BUNDLE-SIZE.md)). After 1.0: expand external PDF/A validation
-> beyond the [PDF/A-3B example](../examples/pdfa-phase-6.11.mjs), which passed
-> veraPDF 1.30.4 during this review, and decide on GSUB-only Arabic fonts. From 1.0.0,
-> breaking changes to the package exports wait for 2.0.0. Do not merge
-> automatically.
+> Review the December fixes against the tagged 1.0.0 base. After merge,
+> continue the planned external PDF/A validation beyond the Factur-X example
+> and revisit GSUB-only Arabic fonts.
 
 ## Phase 7 — 1.0.0: upstream audit fixes
 

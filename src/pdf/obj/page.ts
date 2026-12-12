@@ -61,6 +61,10 @@ export class PdfPage extends PdfGraphicStream {
       PdfArray.fromNum([0, 0, this.pageFormat.width, this.pageFormat.height])
     );
     super.prepare();
+    // Even a blank page needs a resource dictionary (ISO 32000-1, Table 30).
+    if (!this.params.has('/Resources') && !this.pageList.params.has('/Resources')) {
+      this.params.set('/Resources', new PdfDict());
+    }
 
     // A lone content stream is referenced directly; several become an array.
     // Readers concatenate the array, so both forms describe the same page.

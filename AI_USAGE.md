@@ -275,6 +275,8 @@ Prefer the same composition strategy used by [dart_pdf](https://github.com/DavBf
 - `Stack` and `Positioned` for overlays.
 - `Wrap`, `GridView`, `ListView` and `Partitions` for repeated or parallel layouts.
 - `Table` for widget cells, or `TableHelper.fromTextArray` for scalar data.
+  On the December review branch, `tableDirection` sets the helper's column
+  order and cell text direction. `headerDirection` overrides header text only.
 - `Header`, `Paragraph`, `Bullet` and `TableOfContent` for long documents.
 
 Insets accept a single number or a structural object such as

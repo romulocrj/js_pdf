@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-10T19:18:22.902Z",
+  "generatedAt": "2026-12-12T02:28:03.567Z",
   "results": [
     {
       "name": "hello-world",
@@ -9,7 +9,7 @@
     {
       "name": "calendar",
       "status": "generated",
-      "bytes": 10462
+      "bytes": 22766
     },
     {
       "name": "certificate",
@@ -24,12 +24,12 @@
     {
       "name": "invoice",
       "status": "generated",
-      "bytes": 40478
+      "bytes": 40484
     },
     {
       "name": "report",
       "status": "generated",
-      "bytes": 20729
+      "bytes": 20734
     },
     {
       "name": "resume",
@@ -39,7 +39,7 @@
     {
       "name": "server",
       "status": "generated",
-      "bytes": 38763
+      "bytes": 38775
     }
   ]
 }

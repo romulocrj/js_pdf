@@ -284,3 +284,24 @@ Upstream behaviour was confirmed by source inspection at `277b367` and, where
 the pull request includes them, by its tests. No Dart runtime reproduction was
 run.
 
+## December 2026 follow-up
+
+- **Helper table direction.** Place `TableHelper.fromTextArray` with explicit
+  RTL columns on an LTR page. Column zero appeared on the left. Forwarding
+  the direction to the port's existing `Table` mirrors placement and keeps
+  logical column indices for widths and callbacks. Header text inherits the
+  table direction unless explicitly overridden.
+  [Upstream PR #2033](https://github.com/DavBfr/dart_pdf/pull/2033)
+- **Leading byte-order markers in text strings.** A title of `þÿAB` fits
+  Latin-1, so upstream's Latin-1 fast path and the port's PDFDocEncoding
+  fast path both produce bytes FE FF 41 42. pypdf 7.3.1 read the port's title
+  as U+4142. Write such text in UTF-16BE and use the same encoding decision
+  for name-tree keys.
+- **Delimiters in names.** Serialize the PDF name `/x%{y}`. Both writers
+  emitted the percent sign and braces literally. Escape the three delimiters
+  as `#25`, `#7b` and `#7d`. A literal percent starts a PDF comment.
+- **Attachment references.** Generate a PDF/A-3 file with an attachment.
+  Its file specification advertises both `/F` and `/UF`, but the embedded
+  stream was accessible only under `/EF /F`. Both references now resolve
+  to the same stream. The earlier Factur-X example also passed veraPDF.
+  [Upstream PR #2038](https://github.com/DavBfr/dart_pdf/pull/2038)
